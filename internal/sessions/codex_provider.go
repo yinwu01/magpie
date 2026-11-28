@@ -197,9 +197,10 @@ func codexProviders(out []Managed, groups map[string][]file) {
 	}
 }
 
-// pagedMemo keeps each state database's paginated threads' providers
-// while the database and its write-ahead log are as they were: Sessions
-// asks on every poll, and a history is thousands of rows.
+// pagedMemo keeps each state database's paginated threads' providers,
+// when they were read with both its and its write-ahead log's times 2s old
+// or more (sqliteStamp), until either changes: Sessions asks on every
+// poll, and a history is thousands of rows.
 var pagedMemo = struct {
 	sync.Mutex
 	m map[string]pagedRead
@@ -207,6 +208,7 @@ var pagedMemo = struct {
 
 type pagedRead struct {
 	stamp string
+	fresh bool // read with a file written within stampSettled
 	ids   map[string]string
 }
 
@@ -216,17 +218,12 @@ type pagedRead struct {
 func codexPagedProviders(home string) map[string]string {
 	out := map[string]string{}
 	for _, p := range codexStateDBs(home) {
-		stamp := ""
-		for _, f := range []string{p, p + "-wal"} {
-			if fi, err := os.Stat(f); err == nil {
-				stamp += fmt.Sprintf("%d.%d;", fi.ModTime().UnixNano(), fi.Size())
-			}
-		}
+		stamp, fresh, _ := sqliteStamp(p)
 		pagedMemo.Lock()
 		r, ok := pagedMemo.m[p]
 		pagedMemo.Unlock()
-		if !ok || r.stamp != stamp {
-			r = pagedRead{stamp: stamp, ids: readPagedProviders(p)}
+		if !ok || r.stamp != stamp || r.fresh {
+			r = pagedRead{stamp: stamp, fresh: fresh, ids: readPagedProviders(p)}
 			pagedMemo.Lock()
 			pagedMemo.m[p] = r
 			pagedMemo.Unlock()
