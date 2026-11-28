@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/yetone/magpie/internal/catalog"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
+	"github.com/yetone/magpie/internal/usage"
 )
 
 // gatedEye is eyeUp with each description held until gate is closed or
@@ -73,7 +75,29 @@ func gateEyed(t *testing.T) (*Server, *gatedEye) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	return New(), u
+	s := New()
+	// registered after fresh's t.TempDir and t.Setenv, so run before them
+	t.Cleanup(func() {
+		u.open()
+		descriptionsEnd(t, s)
+	})
+	return s, u
+}
+
+// descriptionsEnd waits for the descriptions s has under way to end. One
+// its canceled request has left ends its call to the model after the
+// request has returned, and that call writes its usage row into the
+// config folder as it ends: a test that returns first has the row land
+// in the folder outside it once t.Setenv gives HOME back, or in its
+// TempDir as that is removed, "directory not empty" (#8053). Counted for
+// inline images only (beginSightSave), which these tests send.
+func descriptionsEnd(t *testing.T, s *Server) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if !s.waitSightSaves(ctx) {
+		t.Error("an image's description was still under way 10s after its test ended")
+	}
 }
 
 // arrive waits for n descriptions to be asked for.
@@ -213,13 +237,18 @@ func TestOneRequestGoneLeavesTheDescriptionToAnother(t *testing.T) {
 func canceledWhileDescribing(t *testing.T) (*Server, *gatedEye) {
 	t.Helper()
 	s, u := gateEyed(t)
+	cancelWhileDescribing(t, s, u)
+	return s, u
+}
+
+func cancelWhileDescribing(t *testing.T, s *Server, u *gatedEye) {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := servedOn(s, ctx, "/v1/chat/completions", imagesBody(10))
 	u.arrive(t, visionParallel)
 	cancel()
 	recorded(t, done)
-	return s, u
 }
 
 // Pkh on Discord: one canceled request went on to ask for 63 descriptions
@@ -239,6 +268,38 @@ func TestCanceledRequestAsksNoMoreDescriptions(t *testing.T) {
 	s.sightMu.Unlock()
 	if left != 0 {
 		t.Fatalf("%d descriptions no one waits for were left in the cache", left)
+	}
+}
+
+// #8053: TestCanceledRequestAsksNoMoreDescriptions was red on ubuntu CI
+// with its TempDir "directory not empty": the descriptions its canceled
+// request left wrote their usage rows after it had returned. Each call
+// here ends 200ms after its request is canceled, as on a loaded box, and
+// no row of them lands in the config folder outside the test.
+func TestCanceledRequestsDescriptionsEndWithItsTest(t *testing.T) {
+	outer := usage.Path()
+	before, _ := os.Stat(outer)
+	var s *Server
+	t.Run("canceled while describing", func(t *testing.T) {
+		var u *gatedEye
+		s, u = gateEyed(t)
+		next, redirect := s.client.Transport, s.client.CheckRedirect
+		s.client = &http.Client{CheckRedirect: redirect, Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			res, err := next.RoundTrip(r)
+			if r.Context().Err() != nil {
+				time.Sleep(200 * time.Millisecond)
+			}
+			return res, err
+		})}
+		cancelWhileDescribing(t, s, u)
+	})
+	// the late rows written, wherever they went, before looking
+	if !s.waitSightSaves(context.Background()) {
+		t.Fatal("never idle")
+	}
+	after, err := os.Stat(outer)
+	if err == nil && (before == nil || after.Size() != before.Size()) {
+		t.Fatalf("a description under way when its test ended wrote its usage row into %s, outside the test's config folder", outer)
 	}
 }
 

@@ -187,6 +187,8 @@ func TestCanceledDescriptionAsksNoOther(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := New()
+	// the picked describer's call ends after the request does (#8053)
+	t.Cleanup(func() { descriptionsEnd(t, s) })
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan int, 1)
