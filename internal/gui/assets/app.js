@@ -21139,7 +21139,10 @@ function renderTrayUsage(s, keep) {
   $("#trayPaceSegs").replaceChildren(segs([["off", t("Off")], ["on", t("On")]], s.trayPace ? "on" : "off",
     (v) => savePrefs({ ...keep, trayPace: v === "on" })));
   // a card's windows, Windows' figure and Claude's logo, each gone with no card (traywindows.js)
-  import("./traywindows.js").then(() => trayWindowsRow(s, keep, ids, mac), () => {});
+  // once loaded, drawn with the page: drawn a moment later, a redraw left
+  // the old controls in place till then. Until then window.trayWindowsRow
+  // is index.html's row of that id.
+  typeof window.trayWindowsRow === "function" ? trayWindowsRow(s, keep, ids, mac) : import("./traywindows.js").then(() => trayWindowsRow(s, keep, ids, mac), () => {});
   // and the cost beside magpie's own totals, in their cards and the
   // tooltip, which every OS shows with or without cards (BussanQ)
   $("#trayCostSegs").replaceChildren(segs([["off", t("Off")], ["on", t("On")]], s.trayNoCost ? "off" : "on",

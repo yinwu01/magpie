@@ -1030,9 +1030,12 @@ to its foot, in a window sized so About runs some 50px past it, an
 option pressed through a redraw is clicked once, the page is as tall at
 the redraw's first layout as before, and it doesn't scroll (#8061:
 Download source's line, drawn a moment later, left the page 25px shorter
-for a frame). That case in Chromium and WebKit, English, 900px wide;
-the rest in Chromium and WebKit, English, Chinese, Japanese and German,
-900 and 440px wide:
+for a frame). With navigator.platform faked as Win32 and as MacIntel,
+a redraw draws every visible control on each tab anew at once, Windows'
+tray icon number and the Mac's menu bar Claude logo (traywindows.js)
+among them (#6990). Those cases in Chromium and WebKit, English, 900px
+wide; the rest in Chromium and WebKit, English, Chinese, Japanese and
+German, 900 and 440px wide:
 
 ```sh
 node --test internal/gui/tests/segs-press-redraw.test.cjs

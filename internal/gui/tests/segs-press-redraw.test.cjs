@@ -54,7 +54,8 @@ function serve(lang, posted, st) {
   };
 }
 
-async function open(engine, lang, width, tab, posted, st, t, touch = false) {
+// platform: navigator.platform as a Mac's or Windows' page reads it
+async function open(engine, lang, width, tab, posted, st, t, touch = false, platform = "") {
   const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
   t.after(() => browser.close());
   const page = await (await browser.newContext({ viewport: { width, height: 1000 }, hasTouch: touch })).newPage();
@@ -63,6 +64,7 @@ async function open(engine, lang, width, tab, posted, st, t, touch = false) {
   const errors = [];
   page.on("pageerror", (e) => { if (engine === "webkit" && /due to access control checks/.test(e.message)) return; errors.push(e.message); }); // a goto in WebKit can cut off a fetch (#1350)
   await page.route("**/*", serve(lang, posted, st));
+  if (platform) await page.addInitScript((p) => Object.defineProperty(Navigator.prototype, "platform", { get: () => p }), platform);
   await watchSettingsReads(page);
   await page.goto("http://magpie.test/?view=settings&tab=" + tab);
   await settingsDrawn(page); // rows found are the ones that stay (#1659)
@@ -295,6 +297,38 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       });
     }
   }
+
+  // Some controls are drawn only on a Mac or on Windows: the menu bar
+  // card's Claude logo and Windows' tray icon number (traywindows.js). A
+  // redraw draws every visible control anew at once, as the sweep above
+  // needs, there too: drawn a moment later, the old one stayed under a
+  // press. Each tab with its own controls, English, 900px.
+  for (const platform of ["Win32", "MacIntel"]) test(`${engine} ${platform}: a redraw draws every Settings control anew at once`, async (t) => {
+    const st = { trayUsages: ["codex|a@example.test", "claude|c@example.test"], lan: true, lanURLs: ["http://192.168.1.2:3999"] };
+    const { page, errors } = await open(engine, "en", 900, "general", [], st, t, false, platform);
+    // the rows drawn by the modules the first draw imports, so a redraw
+    // is the one that may draw them late
+    await page.waitForFunction(() => typeof window.trayWindowsRow === "function" && window.currencyPrefs);
+    const left = [], seen = [];
+    for (const tab of ["general", "usage", "network", "models", "privacy", "otel", "sync", "about"]) {
+      await page.evaluate((tab) => document.querySelector("#setTab-" + tab).click(), tab);
+      await page.locator(`#setPage-${tab}`).waitFor();
+      await settle(page);
+      const r = await page.evaluate((tab) => {
+        const boxes = [...document.querySelectorAll(`#setPage-${tab} .segs`)].filter((x) => x.checkVisibility());
+        const name = (x) => x.parentElement.closest("[id]").id;
+        const names = boxes.map(name);
+        renderSettings();
+        return [names, boxes.filter((x) => x.isConnected).map(name)];
+      }, tab);
+      seen.push(...r[0]);
+      left.push(...r[1]);
+    }
+    // the platform's own, so this tested what it is for
+    assert(seen.includes(platform === "Win32" ? "trayNumberSegs" : "trayClaudeSegs"), `not drawn: ${seen.join(", ")}`);
+    assert.deepEqual(left, [], "controls the redraw left in place");
+    assert.deepEqual(errors, []);
+  });
 
   // About is drawn anew on every redraw. A part of it drawn a moment later
   // (Download source's line, by updatesource.js) left the page shorter for
