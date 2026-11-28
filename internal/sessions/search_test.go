@@ -355,6 +355,42 @@ func TestGatewayTitleUntitledFileRecreated(t *testing.T) {
 	}
 }
 
+// The Sessions page shows every request magpie recorded of a session,
+// Codex's memory pass among them; GatewayOwnTranscript, which memory
+// reads, leaves the memory pass out, its answer too (#8070).
+func TestGatewayOwnTranscriptLeavesOutCodexMemoryPass(t *testing.T) {
+	gatewayHome(t)
+	if err := SetGatewayRecording(true, false); err != nil {
+		t.Fatal(err)
+	}
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5f"
+	at := time.Now().UTC()
+	ask := codexMemoryTurn(id, "a", false, at)
+	ask.Output = []Part{{Role: "assistant", Kind: "text", Text: `{"raw_memory":"uses pnpm"}`}}
+	v2 := codexMemoryTurn(id, "b", true, at.Add(time.Second))
+	for _, turn := range []GatewayTurn{ask, v2, codexUserTurn(id, at.Add(2*time.Second))} {
+		if err := SaveGatewayTurn(turn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	text := func(tr Transcript) string {
+		var b strings.Builder
+		for _, p := range tr.Parts {
+			b.WriteString(p.Role + ": " + p.Text + "\n")
+		}
+		return b.String()
+	}
+	all, err := GatewayTranscript("t3code", id)
+	if err != nil || all.Captured != 3 || !strings.Contains(text(all), "Analyze this rollout") {
+		t.Fatalf("the Sessions page's transcript left out the memory pass: %v %d %.300q", err, all.Captured, text(all))
+	}
+	own, err := GatewayOwnTranscript("t3code", id)
+	got := text(own)
+	if err != nil || own.Captured != 1 || strings.Contains(got, "Analyze this rollout") || strings.Contains(got, "raw_memory") || strings.Contains(got, "continued:") || !strings.Contains(got, "user: Investigate the example project's build") {
+		t.Fatalf("own transcript: %v %d %.400q", err, own.Captured, got)
+	}
+}
+
 func TestContainsFold(t *testing.T) {
 	for _, c := range []struct {
 		b, needle string

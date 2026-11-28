@@ -145,6 +145,61 @@ func TestGatewayWorkBuddyTurnsRead(t *testing.T) {
 	}
 }
 
+// Codex's memory pass sends its asks about older rollouts under the
+// session id of the thread that just started, so the gateway records them
+// in that thread's conversation (#8070). An ask holds another rollout's
+// conversation as user text: memory reads the session's own turns, and a
+// quote from that other conversation isn't the user's in this one.
+func TestGatewayCodexMemoryPassNotRead(t *testing.T) {
+	sb := newSandbox(t)
+	list, read = listed, transcriptOf
+	sb.at = time.Now()
+	on(t, "")
+	if err := sessions.SetGatewayRecording(true, false); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { sessions.SetGatewayRecording(false, true) })
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5e"
+	at := sb.at.Add(-2 * time.Hour)
+	// the first lines of codex-rs memories/write/templates/memories/
+	// stage_one_input.md as Codex fills them, and its answer
+	ask := sessions.GatewayTurn{Agent: "t3code", Session: id, Time: at, Status: 200,
+		Input: []sessions.Part{
+			{Role: "system", Kind: "context", Text: "## Memory Writing Agent: Phase 1 (Single Rollout)"},
+			{Role: "user", Kind: "text", Text: "Analyze this rollout and produce JSON with `raw_memory`, `rollout_summary`, and `rollout_slug` (use empty string when unknown).\n\nrollout_context:\n- rollout_path: /home/u/.codex/sessions/2026/11/20/rollout-a.jsonl\n- rollout_cwd: /home/u/other\n\nrendered conversation (pre-rendered from rollout `.jsonl`; filtered response items):\n[user] never use npm here, pnpm only\n"},
+		},
+		Output: []sessions.Part{{Role: "assistant", Kind: "text", Text: `{"raw_memory":"uses pnpm","rollout_summary":"","rollout_slug":"pnpm"}`}}}
+	first := []sessions.Part{{Role: "user", Kind: "text", Text: "we release with make ship"}}
+	answer := []sessions.Part{{Role: "assistant", Kind: "text", Text: "Done."}}
+	second := append(slices.Concat(first, answer), sessions.Part{Role: "user", Kind: "text", Text: "deploy from main only"})
+	turns := []sessions.GatewayTurn{ask}
+	for _, in := range [][]sessions.Part{first, second} {
+		turns = append(turns, sessions.GatewayTurn{Agent: "t3code", Session: id, Status: 200, Input: in, Output: answer})
+	}
+	for i, turn := range turns {
+		turn.Time = at.Add(time.Duration(i) * time.Minute)
+		if err := sessions.SaveGatewayTurn(turn); err != nil {
+			t.Fatal(err)
+		}
+		usage.Append(usage.Record{Time: turn.Time, Agent: "t3code", Session: id, Provider: "p", Model: "m", Input: 10, Output: 2, Status: 200})
+	}
+	var user string
+	sb.reply = func(u string) (string, error) {
+		user = u
+		return `[{"text":"Use pnpm, never npm","kind":"rule","scope":"project","why":"said so","quote":"never use npm here, pnpm only"}]`, nil
+	}
+	res, err := Run(context.Background(), "auto/m", sb.complete)
+	if err != nil || res.Read != 1 || len(sb.asked) != 1 || sb.asked[0] != "auto/m User: we release with make ship" {
+		t.Errorf("%+v %v %q", res, err, sb.asked)
+	}
+	if strings.Contains(user, "Analyze this rollout") || strings.Contains(user, "raw_memory") {
+		t.Errorf("memory was asked about Codex's memory pass: %.300q", user)
+	}
+	if res.Added != 0 {
+		t.Errorf("a quote from another rollout, inside Codex's memory pass, was kept as the user's: %+v", res)
+	}
+}
+
 func copyDir(t *testing.T, from, to string) {
 	t.Helper()
 	err := filepath.WalkDir(from, func(p string, d fs.DirEntry, err error) error {

@@ -313,6 +313,19 @@ func PruneGatewayConversations(now time.Time) error {
 // GatewayTranscript reads recent captured exchanges. Only a full matching
 // previous history prefix is removed, never equal text found elsewhere in a chat.
 func GatewayTranscript(agent, id string) (Transcript, error) {
+	return gatewayTranscript(agent, id, false)
+}
+
+// GatewayOwnTranscript is GatewayTranscript without the turns Codex's
+// memory pass sent under the session's id (codexMemoryPass), whose asks
+// hold another rollout's conversation as user text. The Sessions page
+// shows every recorded request; memory's reading of a session reads the
+// session's own turns (#8070).
+func GatewayOwnTranscript(agent, id string) (Transcript, error) {
+	return gatewayTranscript(agent, id, true)
+}
+
+func gatewayTranscript(agent, id string, own bool) (Transcript, error) {
 	out := Transcript{Parts: []Part{}, Source: "gateway"}
 	if agent == "" || id == "" {
 		return out, errors.New("no such session")
@@ -338,7 +351,7 @@ func GatewayTranscript(agent, id string) (Transcript, error) {
 	}
 	var turns []GatewayTurn
 	keep := func(turn GatewayTurn) {
-		if turn.Agent != agent || turn.Session != id || turn.Time.Before(now.Add(-GatewayRetention)) {
+		if turn.Agent != agent || turn.Session != id || turn.Time.Before(now.Add(-GatewayRetention)) || own && codexMemoryPass(turn.Input) {
 			return
 		}
 		turns = append(turns, turn)

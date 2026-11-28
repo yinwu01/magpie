@@ -382,10 +382,11 @@ func listed() []sessions.Session {
 }
 
 // transcriptOf reads s where it is kept: a gateway-only session from what
-// the gateway recorded of it, any other from its agent's file.
+// the gateway recorded of it, its own turns alone (not Codex's memory
+// pass, #8070), any other from its agent's file.
 func transcriptOf(s sessions.Session) (sessions.Transcript, error) {
 	if s.Gateway {
-		return sessions.GatewayTranscript(s.Agent, s.ID)
+		return sessions.GatewayOwnTranscript(s.Agent, s.ID)
 	}
 	return sessions.TranscriptOf(s)
 }
