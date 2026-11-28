@@ -5847,6 +5847,10 @@ body .row.agent .ag-prefs .row.pref .who { display: block; }
 .editor .prov-prefs .warm-at { flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
 /* an account's own time goes under its picks, not above them: a pick pressed stays where it was */
 .editor .prov-prefs .warm-at:not(.times) { flex-wrap: wrap-reverse; }
+/* the days a reset used by itself may have left wrap the same way, at the
+   column's end: on one line the pair ran past its column and over its
+   name at 420 wide */
+.editor .prov-prefs .reset-days { flex-wrap: wrap; justify-content: flex-end; }
 /* the editor's Claude Code runs as row switches it; magpie web as a
    gateway has that row's switch off, so this one shows there */
 /* Settings' search finds them; not searching, the links stay out */
