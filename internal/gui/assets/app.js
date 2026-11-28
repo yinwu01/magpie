@@ -20600,7 +20600,11 @@ function renderSettings() {
   Object.assign(src, { type: "button", id: "updateSourcePick" });
   menuOpener(src);
   row(t("Update source"), "", "", src).id = "updateSourceRow";
-  import("./updatesource.js").then(() => src.isConnected && (renderUpdateMirror(mr, s), updateSourcePick(s, keep)), statusErr);
+  // once loaded, drawn with the page: drawn a moment later, its line was
+  // missing for a frame, the page shorter, and a reader at its foot was
+  // moved under the pointer (#8061)
+  const source = () => src.isConnected && (renderUpdateMirror(mr, s), updateSourcePick(s, keep));
+  window.renderUpdateMirror ? source() : import("./updatesource.js").then(source, statusErr);
   const open = el("button", "text", t("Open"));
   open.onclick = () => api("settings/reveal", {}).catch(statusErr);
   // portable (a data folder beside magpie, #508): everything is in there
