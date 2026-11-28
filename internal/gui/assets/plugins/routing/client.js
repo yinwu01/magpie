@@ -1413,6 +1413,10 @@ function routingPage(part) {
     }
     if (x.use && x.instead) return lead ? t("Rule {n} matches, but {use} has no account or key that can take this request, so a later matching rule puts {instead} first.", { n: x.n, use: x.use, instead: useName(r, x.instead) }) : null;
     if (lead) return null;
+    // a compaction whose rules' models are all shorter than it (#8080):
+    // they matched and were passed over, which "no rule matches" hid
+    if (x.compact && !x.use && x.small?.length) return t("The agent is compacting the conversation (about {n} tokens), but no rule that matches it names a model with room for it, so the group's order stands.", { n: tokens(x.tokens) }) +
+      " " + t("Passed over, as the conversation is longer than they take: {models}.", { models: [...new Set(x.small)].map((id) => useName(r, id)).join(", ") });
     if (x.use) return t("Rule {n} matches, but {use} has no account or key that can take this request, so the group's order stands.", { n: x.n, use: x.use });
     if (x.waits) return t("This turn began before magpie saw it, so the rules wait for the next one.");
     if (x.held) return null;
@@ -1467,6 +1471,9 @@ function routingPage(part) {
       else if (x.use && x.held) out.push(t("In {group}, rule {n} ({when}) sent turn {turn} to {use} as it began; the turn stays with whoever took it then.", { group: g, n: x.n, when, turn: x.turn, use: x.instead || x.use }));
       else if (x.use && x.stay) out.push(t("In {group}, turn {turn} matches rule {m}, which sends it to {other}, but the conversation is cached on {use} and {other} is no step up from it, so it stays on {use}.", { group: g, turn: x.turn, m: x.stay.n, other: x.stay.use, use: x.use }));
       else if (x.use) out.push(t("In {group}, rule {n} matches — {when} — so {use} goes first there.", { group: g, n: x.n, when, use: x.use }));
+      // a compaction longer than its rules' models there (#8080), as ruleWhy says it
+      else if (x.compact && x.small?.length) out.push(t("In {group}, the agent is compacting the conversation (about {n} tokens), but no rule that matches it names a model with room for it, so {group}'s order stands.", { group: g, n: tokens(x.tokens) }) +
+        " " + t("Passed over, as the conversation is longer than they take: {models}.", { models: [...new Set(x.small)].join(", ") }));
       else if (!x.waits) out.push(t("In {group}, no rule matches.", { group: g }));
     }
     const f = r.order[0];

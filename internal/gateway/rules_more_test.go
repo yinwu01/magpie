@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"encoding/json"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -99,5 +100,29 @@ func TestRuleCompactPassesOverTheRulesSmallModel(t *testing.T) {
 	r := lastRoute(s)
 	if code != 200 || !strings.Contains(out, "from kb") || !r.Rule.Compact || r.Rule.N != 1 || r.Rule.Use != "b/big" || !slices.Equal(r.Rule.Small, []string{"a/small"}) {
 		t.Fatalf("%d %s %+v", code, out, r.Rule)
+	}
+}
+
+// A compaction longer than every model the matching compacting rules name
+// (#8080: 2.58M against a Gemini of 1.048M) has no rule's model put first:
+// the hit is a compaction with those models passed over, no rule and no
+// model, and the request goes on in the group's order. The Routing page
+// tells it from that shape (ruleWhy, nestedWhy), as the trace sends it.
+func TestRuleCompactEveryModelTooSmall(t *testing.T) {
+	s, _, b := ruled(t, provider.Rule{Use: "a/small", Compact: true})
+	ccSystem := `{"role":"system","content":"You are a helpful AI assistant tasked with summarizing conversations."},`
+	body := `{"model":"group/r","messages":[` + ccSystem + `{"role":"user","content":` + quote(long(70000)) + `},{"role":"assistant","content":"done"},` +
+		`{"role":"user","content":"Your task is to create a detailed summary of the conversation so far, paying close attention to the user's explicit requests."}]}`
+	code, out := postAs(t, s, "big", body)
+	r := lastRoute(s)
+	if code != 200 || !strings.Contains(out, "from kb") || b.n() != 1 || r.Rule == nil || !r.Rule.Compact || r.Rule.N != 0 || r.Rule.Use != "" || !slices.Equal(r.Rule.Small, []string{"a/small"}) {
+		t.Fatalf("%d %s %+v", code, out, r.Rule)
+	}
+	j, err := json.Marshal(r.Rule)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := string(j); !strings.Contains(s, `"n":0`) || strings.Contains(s, `"use"`) || !strings.Contains(s, `"compact":true`) || !strings.Contains(s, `"small":["a/small"]`) {
+		t.Fatalf("the trace's rule: %s", s)
 	}
 }
