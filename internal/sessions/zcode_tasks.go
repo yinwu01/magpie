@@ -3,7 +3,6 @@ package sessions
 import (
 	"os"
 	"path/filepath"
-	"strconv"
 	"sync"
 
 	"github.com/yetone/magpie/internal/appdir"
@@ -27,6 +26,7 @@ var zcodeTasks struct {
 	sync.Mutex
 	path  string
 	stamp string
+	fresh bool // read with a file written within stampSettled
 	byID  map[string]zcodeTask
 }
 
@@ -38,29 +38,25 @@ func zcodeTasksPath() string {
 	return filepath.Join(appdir.ZCodeDataIn(appdir.ZCodeHome(home)), ".zcode", "v2", "tasks-index.sqlite")
 }
 
-// zcodeTaskOf is the app's task for a session id, read again only when the
-// index or its write-ahead log changed. An index that can't be read names
-// nothing: the last good read stays.
+// zcodeTaskOf is the app's task for a session id, read again when the
+// index or its write-ahead log changed, or when the last read was made
+// with either written within stampSettled (sqliteStamp). An index that
+// can't be read names nothing: the last good read stays.
 func zcodeTaskOf(sid string) (zcodeTask, bool) {
 	path := zcodeTasksPath()
 	if path == "" {
 		return zcodeTask{}, false
 	}
-	stamp := ""
-	for _, p := range []string{path, path + "-wal"} {
-		if fi, err := os.Stat(p); err == nil {
-			stamp += fi.ModTime().String() + "/" + strconv.FormatInt(fi.Size(), 10) + ";"
-		}
-	}
+	stamp, fresh, _ := sqliteStamp(path)
 	zcodeTasks.Lock()
 	defer zcodeTasks.Unlock()
-	if zcodeTasks.path != path || zcodeTasks.stamp != stamp {
+	if zcodeTasks.path != path || zcodeTasks.stamp != stamp || zcodeTasks.fresh {
 		if m, ok := readZCodeTasks(path); ok {
 			zcodeTasks.byID = m
 		} else if zcodeTasks.path != path {
 			zcodeTasks.byID = nil
 		}
-		zcodeTasks.path, zcodeTasks.stamp = path, stamp
+		zcodeTasks.path, zcodeTasks.stamp, zcodeTasks.fresh = path, stamp, fresh
 	}
 	t, ok := zcodeTasks.byID[sid]
 	return t, ok

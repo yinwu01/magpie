@@ -3,6 +3,7 @@ package sessions
 import (
 	"database/sql"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -90,6 +91,71 @@ func writtenWithinATick(t *testing.T, path string, wal bool, write func(db *sql.
 		stampNow = func() time.Time { return at }
 		if got := read(); got != step.v {
 			t.Fatalf("read %s after the stamp: %q, want %q", step.after, got, step.v)
+		}
+	}
+}
+
+// #8088: what other readers keep of another app's SQLite database by its
+// stamp is read again when a value is written over in place within a
+// clock tick of a read: Codex's paginated threads' providers, ZCode's task
+// titles and PI-Desktop's chat titles.
+func TestStampedReadersWrittenWithinATick(t *testing.T) {
+	exec := func(t *testing.T, path string, qs ...string) {
+		t.Helper()
+		db, err := sql.Open("sqlite", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		for _, q := range qs {
+			if _, err := db.Exec(q); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, c := range []struct {
+		name string
+		// put makes the database with a row whose value is "none", and
+		// says where it is, the update that writes it over, and how it is
+		// read back
+		put func(t *testing.T) (path, update string, read func() string)
+	}{
+		{"codex paged threads", func(t *testing.T) (string, string, func() string) {
+			home := t.TempDir()
+			p := filepath.Join(home, "state_5.sqlite")
+			exec(t, p, `CREATE TABLE threads (id TEXT PRIMARY KEY, model_provider TEXT NOT NULL, history_mode TEXT)`,
+				`INSERT INTO threads VALUES ('paged', 'none', 'paginated')`)
+			return p, `UPDATE threads SET model_provider = ? WHERE id = 'paged'`, func() string { return codexPagedProviders(home)["paged"] }
+		}},
+		{"zcode task titles", func(t *testing.T) (string, string, func() string) {
+			setupAgents(t)
+			p := zcodeTasksPath()
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			exec(t, p, `CREATE TABLE tasks (workspace_key TEXT NOT NULL, task_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (workspace_key, task_id))`,
+				`INSERT INTO tasks VALUES ('w', 'sess_zc', 'none', 1790496000000, 0)`)
+			return p, `UPDATE tasks SET title = ? WHERE task_id = 'sess_zc'`, func() string { task, _ := zcodeTaskOf("sess_zc"); return task.title }
+		}},
+		{"pi-desktop chat titles", func(t *testing.T) (string, string, func() string) {
+			dir := t.TempDir()
+			t.Setenv("PI_DESKTOP_DATA_DIR", dir)
+			held := piDesktopTitlesHeld
+			piDesktopTitlesHeld = 0
+			t.Cleanup(func() { piDesktopTitlesHeld = held; piDesktopTitles.names, piDesktopTitles.stamp = nil, "" })
+			p := filepath.Join(dir, "pi.sqlite")
+			exec(t, p, piDesktopSchema, `INSERT INTO sessions (id, title, created_at, updated_at) VALUES ('chat_pi', 'none', 1, 1)`)
+			return p, `UPDATE sessions SET title = ? WHERE id = 'chat_pi'`, func() string { return PIDesktopTitles([]string{"chat_pi"})["chat_pi"] }
+		}},
+	} {
+		for _, wal := range []bool{false, true} {
+			t.Run(c.name+map[bool]string{false: "/rollback", true: "/wal"}[wal], func(t *testing.T) {
+				path, update, read := c.put(t)
+				writtenWithinATick(t, path, wal, func(db *sql.DB, v string) error {
+					_, err := db.Exec(update, v)
+					return err
+				}, read)
+			})
 		}
 	}
 }

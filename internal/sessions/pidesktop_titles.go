@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -106,6 +105,7 @@ var piDesktopTitles struct {
 	sync.Mutex
 	at    time.Time
 	stamp string            // pi.sqlite's and its log's size and time when read
+	fresh bool              // read with either written within stampSettled
 	names map[string]string // session id → its title
 }
 
@@ -140,7 +140,8 @@ func PIDesktopTitles(ids []string) map[string]string {
 }
 
 // scanPIDesktopTitles reads the names again when pi.sqlite or its log
-// changed; the caller holds piDesktopTitles.
+// changed, or when the last read was made with either written within
+// stampSettled (sqliteStamp); the caller holds piDesktopTitles.
 func scanPIDesktopTitles() {
 	piDesktopTitles.at = time.Now()
 	dir := PIDesktopDir()
@@ -148,18 +149,14 @@ func scanPIDesktopTitles() {
 		return
 	}
 	path := filepath.Join(dir, "pi.sqlite")
-	main, err := os.Stat(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		piDesktopTitles.names, piDesktopTitles.stamp = map[string]string{}, ""
 		return
 	} else if err != nil {
 		return
 	}
-	stamp := main.ModTime().String() + "|" + strconv.FormatInt(main.Size(), 10)
-	if wal, err := os.Stat(path + "-wal"); err == nil {
-		stamp += "|" + wal.ModTime().String() + "|" + strconv.FormatInt(wal.Size(), 10)
-	}
-	if piDesktopTitles.names != nil && stamp == piDesktopTitles.stamp {
+	stamp, fresh, ok := sqliteStamp(path)
+	if !ok || piDesktopTitles.names != nil && stamp == piDesktopTitles.stamp && !piDesktopTitles.fresh {
 		return
 	}
 	db, closeDB, err := openCursorStore(path)
@@ -182,7 +179,7 @@ func scanPIDesktopTitles() {
 	if rows.Err() != nil {
 		return
 	}
-	piDesktopTitles.names, piDesktopTitles.stamp = names, stamp
+	piDesktopTitles.names, piDesktopTitles.stamp, piDesktopTitles.fresh = names, stamp, fresh
 }
 
 // isPIDesktop says whether a gateway session's agent may be PI-Desktop's:
