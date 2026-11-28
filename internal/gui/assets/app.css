@@ -5018,6 +5018,7 @@ body.panel .modal { padding: 16px 12px; }
   body.web .segs { border-radius: 8px; }
   body.web .segs .thumb { border-radius: 6px; }
   body.web .segs .opt { height: 28px; padding: 0 11px; font-size: 13px; }
+  body.web .editor .prov-prefs .segs .opt { min-height: 28px; }
   body.web .segs .opt::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
   body.web :is(.segs.regions, .connect .segs, .pm-bar .segs, .led-bar .segs, .ctx-contents-head .segs, .editor.importapps .approw .segs) { overflow-y: hidden; }
   body.web .text { padding: 8px 10px; }
@@ -5855,6 +5856,10 @@ body .row.agent .ag-prefs .row.pref .who { display: block; }
    the row's end; kept beside them, the words ran under the switch at 420
    wide (en) or went down to a letter a line (ja) */
 .editor .prov-prefs .ar-own-case { flex-wrap: wrap; row-gap: 4px; }
+/* and an option too wide for the column by itself ("Weekly and 5-hour",
+   Warm up on reset's last, at 420 wide) wraps its words: kept on one line,
+   the switch ran past its column and over its name */
+.editor .prov-prefs .segs .opt { white-space: normal; height: auto; min-height: 22px; }
 /* the editor's Claude Code runs as row switches it; magpie web as a
    gateway has that row's switch off, so this one shows there */
 /* Settings' search finds them; not searching, the links stay out */
