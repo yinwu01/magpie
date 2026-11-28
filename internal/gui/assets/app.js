@@ -21045,8 +21045,10 @@ function renderTrayUsage(s, keep) {
   $("#quotaReadsSegs").replaceChildren(segs([["", t("Automatic")], ["asked", t("When I ask")]], s.quotaReads || "", (v) =>
     writingPrefs(api("settings/quota-reads", { reads: v })).then((ns) => { prefs = state.settings = ns; renderSettings(); })
       .catch(settingsErr)));
-  // the currency rows, in currencyprefs.js
-  import("./currencyprefs.js").then(() => currencyPrefs(s, keep), () => {});
+  // the currency rows, in currencyprefs.js; once loaded, drawn with the
+  // page: drawn a moment later, a redraw left the old controls in place
+  // till then (#6990)
+  window.currencyPrefs ? currencyPrefs(s, keep) : import("./currencyprefs.js").then(() => currencyPrefs(s, keep), () => {});
   // 万 and 亿 are Chinese's alone: in English a count is always K, M and B
   $("#unitsRow").hidden = locale !== "zh" && locale !== "zh-TW";
   $("#unitsSegs").replaceChildren(segs([[false, t("K / M / B")], [true, t("万 / 亿")]], !!s.chineseUnits,
