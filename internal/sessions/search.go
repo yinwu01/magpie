@@ -301,7 +301,31 @@ func SearchGateway(ctx context.Context, agent, id, needle string) (Hit, bool, er
 // from: its first line is written once and never again.
 var gatewayTitles sync.Map // path -> string
 
-const gatewayTitleLines = 8
+// gatewayUntitledAt keeps how far a day's turns.jsonl was read with no
+// title found in it yet, so that the same file is parsed again only once
+// it grows. Codex's memory asks, read past, hold a whole rollout each
+// (#8070). The file is told by os.SameFile, not its path alone: a
+// session deleted (its folder moved to the trash, the old file kept) and
+// recorded again has a new file at the old path. One cleared or pruned
+// (unlinked) can get its old inode number back on Linux and macOS, and
+// is then taken for the old file while it is at the old size. Entries
+// live for the process, as gatewayTitles'.
+var gatewayUntitledAt sync.Map // path -> gatewayUntitled
+
+type gatewayUntitled struct {
+	info os.FileInfo
+	end  int64
+}
+
+// gatewayTitleLines is how many of a file's first turns a title is
+// looked for in, and gatewayTitleRead how many lines are read for them
+// at most, Codex's memory asks (which aren't among those turns)
+// included: past that, the file is kept as titled "" for good, as one
+// whose first gatewayTitleLines turns hold no title was before.
+const (
+	gatewayTitleLines = 8
+	gatewayTitleRead  = 2 * gatewayTitleLines
+)
 
 // GatewayTitle is what a gateway session was first asked, made one short
 // line, from the first turns magpie recorded of it; "" when it recorded
@@ -383,22 +407,52 @@ func gatewayFileTitle(path, agent, id string) (title string, whole bool) {
 	if err != nil {
 		return "", false
 	}
+	if u, ok := gatewayUntitledAt.Load(path); ok && u.(gatewayUntitled).end == end && os.SameFile(u.(gatewayUntitled).info, info) {
+		return "", false
+	}
 	scan := bufio.NewScanner(io.LimitReader(f, end))
 	scan.Buffer(make([]byte, 64<<10), gatewayTurnMax+1)
-	lines := 0
+	read, lines := 0, 0
 	for scan.Scan() {
+		read++
 		lines++
 		var turn GatewayTurn
 		if json.Unmarshal(scan.Bytes(), &turn) == nil && turn.Agent == agent && turn.Session == id {
-			if t := firstAsked(turn.Input); t != "" {
+			if codexMemoryPass(turn.Input) {
+				// not a turn of the session's own, nor one of its first
+				lines--
+			} else if t := firstAsked(turn.Input); t != "" {
 				return t, true
 			}
 		}
-		if lines >= gatewayTitleLines {
+		if lines >= gatewayTitleLines || read >= gatewayTitleRead {
 			return "", true
 		}
 	}
-	return "", !strings.HasSuffix(path, ".jsonl")
+	if !strings.HasSuffix(path, ".jsonl") {
+		return "", true
+	}
+	if scan.Err() == nil {
+		gatewayUntitledAt.Store(path, gatewayUntitled{info, end})
+	}
+	return "", false
+}
+
+// codexMemoryAsk starts Codex's memory pass, sent under the session id
+// of the thread that just started (codex-rs memories/write
+// stage_one_input.md, runtime.rs stream_stage_one_prompt; #8070).
+const codexMemoryAsk = "Analyze this rollout and produce JSON with "
+
+// codexMemoryPass is whether a request is Codex's memory pass: its first
+// user text is the template's. v2 sends it in 8,900-byte parts, the
+// rollout's own text in those after the first.
+func codexMemoryPass(parts []Part) bool {
+	for _, p := range parts {
+		if p.Role == "user" && p.Kind == "text" {
+			return strings.HasPrefix(strings.TrimSpace(p.Text), codexMemoryAsk)
+		}
+	}
+	return false
 }
 
 // firstAsked is the first thing the user wrote in a request: not a tag an

@@ -1,7 +1,9 @@
 package sessions
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -166,6 +168,190 @@ func TestGatewayTitleAndSearch(t *testing.T) {
 	}
 	if _, ok, _ := SearchGateway(ctx, "pi", "ses_1", NeedleOf("prod?")); !ok {
 		t.Fatal("a later turn wasn't searched")
+	}
+}
+
+// codexMemoryTurn is Codex's memory pass asking about an older rollout,
+// recorded under the session id of the thread that just started: the
+// first lines of codex-rs memories/write/templates/memories/
+// stage_one_input.md (v1) or stage_one_input_v2.md (v2) as Codex fills
+// them. v2 splits the filled template into 8,900-byte user messages
+// (rollout_input.rs extraction_messages), the rollout going on in the
+// next one.
+func codexMemoryTurn(id, slug string, v2 bool, at time.Time) GatewayTurn {
+	text := "Analyze this rollout and produce JSON with `raw_memory`, `rollout_summary`, and `rollout_slug` (use empty string when unknown).\n\nrollout_context:\n- rollout_path: /home/u/.codex/sessions/2026/11/20/rollout-" + slug + ".jsonl\n- rollout_cwd: /home/u/proj\n\nrendered conversation (pre-rendered from rollout `.jsonl`; filtered response items):\n[user] Fix the flaky login test\n"
+	if v2 {
+		text = "Analyze this rollout and produce JSON with `rollout_summary` and `rollout_slug`.\n\nrollout_context:\n\n- rollout_path: /home/u/.codex/sessions/2026/11/21/rollout-" + slug + ".jsonl\n"
+	}
+	turn := GatewayTurn{Agent: "t3code", Session: id, Time: at, Model: "gpt-5.5",
+		Input: []Part{
+			{Role: "system", Kind: "context", Text: "## Memory Writing Agent: Phase 1 (Single Rollout)"},
+			{Role: "user", Kind: "text", Text: text},
+		}}
+	if v2 {
+		turn.Input = append(turn.Input, Part{Role: "user", Kind: "text", Text: "continued: [user] Fix the flaky login test"})
+	}
+	return turn
+}
+
+// codexUserTurn is the user's own first turn of that thread.
+func codexUserTurn(id string, at time.Time) GatewayTurn {
+	return GatewayTurn{Agent: "t3code", Session: id, Time: at, Model: "gpt-5.5",
+		Input: []Part{
+			{Role: "user", Kind: "text", Text: "# AGENTS.md instructions for /home/u/proj"},
+			{Role: "user", Kind: "text", Text: "Investigate the example project's build"},
+		}}
+}
+
+// Codex's memory pass is recorded before what the user typed, and is not
+// what the session was asked (#8070: T3 Code's rows read "Analyze this
+// rollout…"). The agent's name doesn't matter: a title is found by agent
+// and id.
+func TestGatewayTitleSkipsCodexMemoryPass(t *testing.T) {
+	gatewayHome(t)
+	if err := SetGatewayRecording(true, false); err != nil {
+		t.Fatal(err)
+	}
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b"
+	at := time.Now().UTC()
+	for _, turn := range []GatewayTurn{codexMemoryTurn(id, "a", false, at), codexMemoryTurn(id, "b", true, at)} {
+		if err := SaveGatewayTurn(turn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := GatewayTitle("t3code", id); got != "" {
+		t.Errorf("a session with only Codex's memory pass recorded has title %q", got)
+	}
+	if err := SaveGatewayTurn(codexUserTurn(id, at.Add(time.Second))); err != nil {
+		t.Fatal(err)
+	}
+	if got := GatewayTitle("t3code", id); got != "Investigate the example project's build" {
+		t.Fatalf("title = %q, want what the user typed after Codex's memory pass", got)
+	}
+}
+
+// A title is looked for in a file's first gatewayTitleLines turns; Codex's
+// memory asks aren't among them, however many Codex sent first
+// (max_rollouts_per_startup goes to 128). Counted, they used those turns
+// up, and a turn after them with no words of the user's (only tags) ended
+// the search with no title; the tags-only turn is there because a turn
+// with the user's words is taken whatever the count.
+func TestGatewayTitlePastManyCodexMemoryAsks(t *testing.T) {
+	gatewayHome(t)
+	if err := SetGatewayRecording(true, false); err != nil {
+		t.Fatal(err)
+	}
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5c"
+	at := time.Now().UTC()
+	for i := range gatewayTitleLines + 1 {
+		if err := SaveGatewayTurn(codexMemoryTurn(id, fmt.Sprint(i), i%2 == 1, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tags := GatewayTurn{Agent: "t3code", Session: id, Time: at.Add(time.Second), Model: "gpt-5.5",
+		Input: []Part{{Role: "user", Kind: "text", Text: "<environment_context>\n  <cwd>/home/u/proj</cwd>\n</environment_context>"}}}
+	for _, turn := range []GatewayTurn{tags, codexUserTurn(id, at.Add(2*time.Second))} {
+		if err := SaveGatewayTurn(turn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := GatewayTitle("t3code", id); got != "Investigate the example project's build" {
+		t.Fatalf("title past %d memory asks = %q, want what the user typed", gatewayTitleLines+1, got)
+	}
+}
+
+// Memory asks are read past, but not without end: a file of nothing else
+// is read 2*gatewayTitleLines lines at most (gatewayTitleRead), and then
+// kept as titled "" for good, as a file whose first gatewayTitleLines
+// turns hold nothing the user wrote is, not parsed again from its start
+// each time it grows.
+func TestGatewayTitleReadsMemoryAsksToALimit(t *testing.T) {
+	gatewayHome(t)
+	if err := SetGatewayRecording(true, false); err != nil {
+		t.Fatal(err)
+	}
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5d"
+	at := time.Now().UTC()
+	for i := range 2 * gatewayTitleLines {
+		if err := SaveGatewayTurn(codexMemoryTurn(id, fmt.Sprint(i), i%2 == 1, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := GatewayTitle("t3code", id); got != "" {
+		t.Fatalf("title of only memory asks = %q", got)
+	}
+	path := filepath.Join(gatewayDir(), at.Format(time.DateOnly), gatewayIdentity("t3code", id), "turns.jsonl")
+	if kept, ok := gatewayTitles.Load(path); !ok || kept != "" {
+		t.Fatalf("a file of %d memory asks wasn't kept as titled \"\" (%v %v): it is parsed again each time it grows", 2*gatewayTitleLines, ok, kept)
+	}
+}
+
+// A day's file of fewer memory asks than that (two by default, four with
+// Codex's dual_write) has no title yet and isn't kept as titled; it is
+// parsed again only once it grows, not on each poll, each ask holding a
+// whole rollout. The file is rewritten here at the same size, as magpie
+// never does (it only appends): a parse would see the change.
+func TestGatewayTitleUntitledFileParsedOnce(t *testing.T) {
+	gatewayHome(t)
+	if err := SetGatewayRecording(true, false); err != nil {
+		t.Fatal(err)
+	}
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a60"
+	at := time.Now().UTC()
+	for i, v2 := range []bool{false, true} {
+		if err := SaveGatewayTurn(codexMemoryTurn(id, fmt.Sprint(i), v2, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := GatewayTitle("t3code", id); got != "" {
+		t.Fatalf("title of two memory asks = %q", got)
+	}
+	path := filepath.Join(gatewayDir(), at.Format(time.DateOnly), gatewayIdentity("t3code", id), "turns.jsonl")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, bytes.ReplaceAll(b, []byte("Analyze this rollout"), []byte("Analyse this rollout")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := GatewayTitle("t3code", id); got != "" {
+		t.Fatalf("a file that didn't grow was parsed again: title %q", got)
+	}
+}
+
+// A file deleted (moved to the trash), cleared or pruned and recorded
+// again at the same path is another file, even at the same size: it is
+// parsed, not taken for the one read before.
+func TestGatewayTitleUntitledFileRecreated(t *testing.T) {
+	gatewayHome(t)
+	if err := SetGatewayRecording(true, false); err != nil {
+		t.Fatal(err)
+	}
+	const id = "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a61"
+	at := time.Now().UTC()
+	for i, v2 := range []bool{false, true} {
+		if err := SaveGatewayTurn(codexMemoryTurn(id, fmt.Sprint(i), v2, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := GatewayTitle("t3code", id); got != "" {
+		t.Fatalf("title of two memory asks = %q", got)
+	}
+	path := filepath.Join(gatewayDir(), at.Format(time.DateOnly), gatewayIdentity("t3code", id), "turns.jsonl")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// moved away as DeleteGateway moves it to the trash, so the old file
+	// lives on; then a file of the same size at the same path
+	if err := os.Rename(path, filepath.Join(t.TempDir(), "trashed.jsonl")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, bytes.ReplaceAll(b, []byte("Analyze this rollout"), []byte("Analyse this rollout")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := GatewayTitle("t3code", id); !strings.HasPrefix(got, "Analyse this rollout") {
+		t.Fatalf("a new file at the old path, of the old size, was taken for the old one: title %q", got)
 	}
 }
 
