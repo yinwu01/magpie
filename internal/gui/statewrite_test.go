@@ -93,6 +93,11 @@ func TestStateWriteGrowsNoBufferItsSize(t *testing.T) {
 	if raceOn {
 		t.Skip("-race: sync.Pool drops what it holds, so allocations are not what a build allocates")
 	}
+	// MemStats counts the whole process's bytes, so the count is made in
+	// a child that runs only this test (#8089)
+	if !inOwnProcess(t) {
+		return
+	}
 	s := bigState()
 	w := &sinkWriter{}
 	writeStateJSON(w, s) // json's encoders, warmed
