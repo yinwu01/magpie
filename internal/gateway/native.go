@@ -22,6 +22,10 @@ package gateway
 //     magpie doesn't read can't be tied to a model, and magpie prices no
 //     answer it doesn't read, so it can't hold such a key to them. Such a
 //     key uses the OpenAI routes;
+//   - a provider set to Select none (Usage only) is refused, as its
+//     chat models are refused on the other routes: a path magpie
+//     doesn't read can't be told from a chat. Ark's images and video
+//     tasks below, which a key kept for its media serves, still go on;
 //   - an API key's provider only (nativeKeyed): a vendor's or the user's
 //     own, never a subscription's, an OAuth sign-in's or a plugin's, whose
 //     tokens aren't API keys and whose vendors don't take their own API
@@ -110,6 +114,12 @@ func (s *Server) native(w http.ResponseWriter, r *http.Request) {
 	p := nativeAgentAccount(r, *found)
 	if !p.IsRemoteMagpie() && arkMedia(p) && nativeArkPath(r.Method, path) {
 		s.nativeArk(w, r, p, call, fail)
+		return
+	}
+	// Select none (#1818) serves no chat model of p's by any id, and a
+	// path magpie doesn't read can't be told from a chat (#8323)
+	if p.ServesNone() {
+		fail(http.StatusForbidden, fmt.Sprintf("%s is set to Usage only (Select none), so its own API isn't passed on: pick models for it in its editor or with `magpie provider models %s <ids…>`", p.Name, p.ID))
 		return
 	}
 	s.nativeAny(w, r, p, call, fail)

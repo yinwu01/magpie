@@ -1637,7 +1637,12 @@ OpenAI shape can't carry. GET, POST, PUT, PATCH and DELETE
 - **Which providers.** One reached with an API key (`nativeKeyed`: no
   `Account`, a `Key`, not a remote magpie, not Vertex AI): a vendor's or
   the user's own. A subscription's, a sign-in's or a plugin's account is
-  a 403 that says so; an unknown, off or decide-only provider a 404.
+  a 403 that says so; an unknown, off or decide-only provider a 404. One
+  set to Select none (Usage only, `ServesNone`) is a 403 on every path
+  and method, as its chat models are refused on the other routes: a path
+  magpie doesn't read can't be told from a chat (#8323). Ark's images and
+  video tasks at their short paths (`nativeArkPath`) still go on, for a
+  key kept for its media. `TestNativeHoldsSelectNone`.
 - **Where.** The path after the provider, as the caller escaped it, is
   joined to the host of the provider's first base (`nativeProto`: Chat,
   Responses, Anthropic, Gemini), not to the base's path, so a vendor's v2
