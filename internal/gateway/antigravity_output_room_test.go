@@ -15,8 +15,10 @@ import (
 // (#8079: a routing group whose reply limit was its 256000 window,
 // "config.MaxTokenLimit (216000) cannot exceed ... (256000) minus the
 // planner model's MaxOutputTokens (256000)"). A reply limit at or above
-// the window is listed at a quarter of it; one below is listed as it
-// is.
+// the window is listed at a quarter of it, and so is a vendor's figure
+// that leaves the conversation less than 40000 tokens, a group's
+// included; a model's Max output the user set below the window, or a
+// vendor's that leaves 40000 or more, is listed as it is.
 func TestAntigravityCatalogLeavesThePromptRoom(t *testing.T) {
 	setup(t, provider.Anthropic, &fake{})
 	ids := []string{"whole", "over", "near", "roomy", "below", "typed", "typednear", "typedwhole", "unknown"}
@@ -45,7 +47,8 @@ func TestAntigravityCatalogLeavesThePromptRoom(t *testing.T) {
 	}
 	// the report's case: a routing group, at its levels, of a member
 	// whose reply limit is its window; and a group whose reply limit is
-	// its member's typed Max output
+	// its member's typed Max output, which a group's entry doesn't mark
+	// as the user's
 	if err := provider.SaveGroup(provider.Group{Name: "Flash Mix", Members: []string{"ds/whole"}, Routing: provider.Ordered}); err != nil {
 		t.Fatal(err)
 	}
@@ -70,11 +73,11 @@ func TestAntigravityCatalogLeavesThePromptRoom(t *testing.T) {
 	for id, want := range map[string]float64{
 		"group/flash-mix:low":  64000,
 		"group/flash-mix:high": 64000,
-		"group/typed-mix":      250000,
+		"group/typed-mix":      64000,
 		"ds/whole:low":         64000,
 		"ds/whole:high":        64000,
 		"ds/over":              64000,
-		"ds/near":              255999,
+		"ds/near":              64000,
 		"ds/roomy":             200000,
 		"ds/below":             65536,
 		"ds/typed":             100000,

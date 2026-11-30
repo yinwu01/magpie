@@ -221,12 +221,27 @@ func antigravityEntry(e provider.Entry, id, name string) map[string]any {
 // PublishedOutput holds an output to its window, so every model or
 // group whose reply limit is its window or more was listed at its
 // window, and no chat started on it. Such a one is listed at a quarter
-// of the window, as VS Code's and Copilot (JetBrains)'s are; one below
-// the window is listed as it is.
+// of the window, as VS Code's and Copilot (JetBrains)'s are.
+//
+// Below the window agy's check passes, with the room the output leaves.
+// On a window over 40000, a vendor's figure that leaves the
+// conversation less than 40000 tokens is lowered to the same quarter
+// where that is less: 255999 of 256000 passes agy's check with 1 token
+// of room. 40000 is the threshold chosen here, the share agy keeps back
+// of the window by default, not a floor read from agy. A Max output the
+// user set on a model is listed as set; a routing group's reply limit,
+// its largest member's, carries no such mark and is held like a
+// vendor's.
 func antigravityOutput(e provider.Entry) int {
+	const kept = 40000 // what agy's executor keeps back of the window
 	out := e.PublishedOutput()
-	if e.Context > 0 && out >= e.Context {
+	switch {
+	case e.Context <= 0:
+		return out
+	case out >= e.Context:
 		return e.Context / 4
+	case !e.OutputSet && e.Context > kept && out > e.Context-kept:
+		return min(out, e.Context/4)
 	}
 	return out
 }
