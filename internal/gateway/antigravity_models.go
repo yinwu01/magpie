@@ -197,7 +197,7 @@ func antigravityEntry(e provider.Entry, id, name string) map[string]any {
 	if e.Context > 0 {
 		m["maxTokens"] = e.Context
 	}
-	if out := e.PublishedOutput(); out > 0 {
+	if out := antigravityOutput(e); out > 0 {
 		m["maxOutputTokens"] = out
 	}
 	if e.Images {
@@ -207,4 +207,26 @@ func antigravityEntry(e provider.Entry, id, name string) map[string]any {
 		m["supportsThinking"] = true
 	}
 	return m
+}
+
+// antigravityOutput is the maxOutputTokens the app's catalog lists e
+// with. agy's executor keeps a conversation within maxTokens less 40000,
+// lowered to maxTokens less maxOutputTokens when maxOutputTokens is below
+// maxTokens (ClampCheckpointConfigForModelInfo), and refuses to start
+// when the limit is then above maxTokens less maxOutputTokens
+// (ValidateCheckpointConfigForModelInfo; both read from the agy 1.4.7
+// binary). That is an output of the whole window: "config.MaxTokenLimit
+// (216000) cannot exceed the planner model's context window limit
+// (256000) minus the planner model's MaxOutputTokens (256000)" (#8079).
+// PublishedOutput holds an output to its window, so every model or
+// group whose reply limit is its window or more was listed at its
+// window, and no chat started on it. Such a one is listed at a quarter
+// of the window, as VS Code's and Copilot (JetBrains)'s are; one below
+// the window is listed as it is.
+func antigravityOutput(e provider.Entry) int {
+	out := e.PublishedOutput()
+	if e.Context > 0 && out >= e.Context {
+		return e.Context / 4
+	}
+	return out
 }
