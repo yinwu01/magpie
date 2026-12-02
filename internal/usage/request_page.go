@@ -2084,9 +2084,18 @@ func ReleaseMatchScratch() {
 // ~270 MB held over 60 s of polls on a 65 GB history (#2278).
 var scratchLinger = 30 * time.Second
 
+// scratchSweep arms the sweep that lets the kept scratch go. Its timers
+// are never Reset or Stopped: a timer armed inside a test's synctest bubble
+// is the bubble's, and either call on it from outside the bubble is a fatal
+// error (#8656). A pairing moves last; a sweep that fires with last moved
+// arms the next one itself, from its own callback. next is when the latest
+// sweep is due, on the clock that armed it, gen names that sweep, and
+// linger is scratchLinger as the last pairing read it.
 var scratchSweep struct {
 	sync.Mutex
-	t *time.Timer
+	last, next time.Time
+	gen        uint64
+	linger     time.Duration
 }
 
 // lingerScratch has the kept scratch let go scratchLinger after the last
@@ -2094,16 +2103,49 @@ var scratchSweep struct {
 func lingerScratch() {
 	scratchSweep.Lock()
 	defer scratchSweep.Unlock()
-	if scratchSweep.t == nil {
-		scratchSweep.t = time.AfterFunc(scratchLinger, func() {
-			keptMatch.Store(nil)
-			keptPicks.Store(nil)
-			keptSeen.Store(nil)
-			releaseRows()
-		})
+	now := time.Now()
+	scratchSweep.last, scratchSweep.linger = now, scratchLinger
+	// The latest sweep goes on while it is due within scratchLinger. One
+	// due already is about to run, or never will: a sweep armed inside a
+	// synctest bubble is on the bubble's clock (from 2000-01-01) and never
+	// runs once the bubble ends. One due further off was armed on another
+	// clock, or before scratchLinger was shortened.
+	if n := scratchSweep.next; !n.IsZero() && !now.After(n) && n.Sub(now) <= scratchLinger {
 		return
 	}
-	scratchSweep.t.Reset(scratchLinger)
+	armScratchSweepLocked(now, scratchLinger)
+}
+
+// armScratchSweepLocked arms a sweep d from now as the latest one.
+// scratchSweep is held.
+func armScratchSweepLocked(now time.Time, d time.Duration) {
+	scratchSweep.gen++
+	scratchSweep.next = now.Add(d)
+	gen := scratchSweep.gen
+	time.AfterFunc(d, func() { sweepScratch(gen) })
+}
+
+// sweepScratch lets the kept scratch go, unless a pairing put it back
+// within linger on this sweep's clock. Then the latest sweep arms itself
+// again for the rest of it, and an earlier one does nothing.
+func sweepScratch(gen uint64) {
+	scratchSweep.Lock()
+	defer scratchSweep.Unlock()
+	latest := gen == scratchSweep.gen
+	now, linger := time.Now(), scratchSweep.linger
+	if wait := scratchSweep.last.Add(linger).Sub(now); wait > 0 && wait <= linger {
+		if latest {
+			armScratchSweepLocked(now, wait)
+		}
+		return
+	}
+	if latest {
+		scratchSweep.next = time.Time{}
+	}
+	keptMatch.Store(nil)
+	keptPicks.Store(nil)
+	keptSeen.Store(nil)
+	releaseRows()
 }
 
 // sized is s[:n], zeroed, in s's array when it holds n
