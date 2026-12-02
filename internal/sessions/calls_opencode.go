@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/yetone/magpie/internal/provider"
+	"github.com/yetone/magpie/internal/sqlitedb"
 )
 
 // OpenCode's own calls (#680): each assistant message is one, with its
@@ -89,6 +90,7 @@ var ocCallDBs = struct {
 
 type ocCallHandle struct {
 	db    *sql.DB
+	how   string // how it was opened (sqlitedb.How)
 	users int
 	idle  *time.Timer
 }
@@ -98,6 +100,20 @@ const ocCallIdle = 10 * time.Second
 func withOCCallDB(path string, fn func(*sql.DB)) bool {
 	ocCallDBs.Lock()
 	h := ocCallDBs.m[path]
+	how := sqlitedb.How(path)
+	// a handle opened with the app closed doesn't see what the app writes
+	// after: once the app started (or stopped) it is opened again, or a
+	// handle kept busy would never read what the app writes
+	if h != nil && h.how != how {
+		delete(ocCallDBs.m, path)
+		if h.users == 0 {
+			if h.idle != nil {
+				h.idle.Stop()
+			}
+			h.db.Close()
+		}
+		h = nil
+	}
 	if h == nil {
 		db, err := provider.OpenReadOnly(path)
 		if err != nil {
@@ -105,7 +121,7 @@ func withOCCallDB(path string, fn func(*sql.DB)) bool {
 			return false
 		}
 		db.SetMaxOpenConns(4)
-		h = &ocCallHandle{db: db}
+		h = &ocCallHandle{db: db, how: how}
 		ocCallDBs.m[path] = h
 	}
 	if h.idle != nil {
@@ -118,6 +134,11 @@ func withOCCallDB(path string, fn func(*sql.DB)) bool {
 		ocCallDBs.Lock()
 		defer ocCallDBs.Unlock()
 		if h.users--; h.users > 0 {
+			return
+		}
+		// opened again while this one was in use
+		if ocCallDBs.m[path] != h {
+			h.db.Close()
 			return
 		}
 		h.idle = time.AfterFunc(ocCallIdle, func() {

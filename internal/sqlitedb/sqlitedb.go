@@ -14,6 +14,9 @@
 // of its own path in the environment of apps Alfred started). Before
 // anything can open a database, this package hands libc a copy with those
 // entries left out.
+//
+// It also exports OpenReadOnly and How, the reader of another app's
+// database (readonly.go).
 package sqlitedb
 
 import (

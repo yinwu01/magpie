@@ -34,9 +34,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -44,7 +42,7 @@ import (
 	"time"
 
 	"github.com/yetone/magpie/internal/appdir"
-	_ "github.com/yetone/magpie/internal/sqlitedb"
+	"github.com/yetone/magpie/internal/sqlitedb"
 )
 
 // DBName is claude-mem's database in its data folder.
@@ -162,21 +160,21 @@ type Store struct {
 // database that can't be read is unknown, never empty.
 func Read(path string) (*Store, error) {
 	before := walState(path)
-	s, err := read(path, before)
+	s, err := read(path)
 	// claude-mem started, or closed, while it was read: read it again the
 	// way it is now
 	if now := walState(path); err == nil && now != before {
-		s, err = read(path, now)
+		s, err = read(path)
 	}
 	return s, err
 }
 
-func read(path string, wal walFiles) (*Store, error) {
-	db, done, err := openReadOnly(path, wal)
+func read(path string) (*Store, error) {
+	db, err := sqlitedb.OpenReadOnly(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("can't open %s: %w", path, err)
 	}
-	defer done()
+	defer db.Close()
 	s := &Store{Path: path, Folders: map[string][]string{}}
 	cols := map[string]map[string]bool{}
 	for _, t := range []string{"observations", "session_summaries", "sdk_sessions", "deleted_memory_sessions"} {
@@ -267,89 +265,16 @@ func closeRows(rows *sql.Rows) error {
 }
 
 // walFiles is which of the files SQLite keeps beside a WAL database are
-// there: the WAL itself and its shared-memory index.
+// there: the WAL itself and its shared-memory index. Nothing in
+// claude-mem's folder is written or added: sqlitedb.OpenReadOnly opens the
+// database immutable, read-only in place or from a copy, by which of them
+// are there, and Read reads it again when that changed during a read.
 type walFiles struct{ wal, shm bool }
 
 func walState(path string) walFiles {
 	_, werr := os.Stat(path + "-wal")
 	_, serr := os.Stat(path + "-shm")
 	return walFiles{wal: werr == nil, shm: serr == nil}
-}
-
-// openReadOnly opens the database so that nothing in claude-mem's folder
-// is written or added. A read-only SQLite connection still makes the
-// -wal and -shm files of a WAL database when they aren't there, so how
-// it is opened follows what is there:
-//
-//   - no WAL: claude-mem has no connection open and everything is in the
-//     database file; it is opened immutable, which takes no locks and
-//     makes no file.
-//   - a WAL and its index: claude-mem is running. It is opened read-only
-//     and reads what claude-mem wrote last, through the index, as any
-//     reader of claude-mem's does.
-//   - a WAL with no index (claude-mem stopped mid-write): the database and
-//     its WAL are copied to a folder of magpie's and the copy is read.
-//
-// done closes it and removes the copy.
-func openReadOnly(path string, wal walFiles) (*sql.DB, func(), error) {
-	query := "mode=ro&_pragma=busy_timeout(3000)"
-	src, tmp := path, ""
-	switch {
-	case !wal.wal:
-		query = "mode=ro&immutable=1"
-	case !wal.shm:
-		var err error
-		if tmp, err = os.MkdirTemp("", "claude-mem-"); err != nil {
-			return nil, nil, err
-		}
-		src = filepath.Join(tmp, DBName)
-		if err = copyFile(path, src); err == nil {
-			err = copyFile(path+"-wal", src+"-wal")
-		}
-		if err != nil {
-			os.RemoveAll(tmp)
-			return nil, nil, fmt.Errorf("can't copy %s to read it: %w", path, err)
-		}
-		query = "_pragma=busy_timeout(3000)"
-	}
-	p := filepath.ToSlash(src)
-	if len(p) >= 2 && p[1] == ':' {
-		p = "/" + p
-	}
-	u := url.URL{Scheme: "file", Path: p, RawQuery: query}
-	done := func() {
-		if tmp != "" {
-			os.RemoveAll(tmp)
-		}
-	}
-	db, err := sql.Open("sqlite", u.String())
-	if err != nil {
-		done()
-		return nil, nil, err
-	}
-	if err := db.Ping(); err != nil {
-		db.Close()
-		done()
-		return nil, nil, fmt.Errorf("can't open %s: %w", path, err)
-	}
-	return db, func() { db.Close(); done() }, nil
-}
-
-func copyFile(from, to string) error {
-	in, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		return err
-	}
-	return out.Close()
 }
 
 // columns are the table's columns, none when there is no such table.

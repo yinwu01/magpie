@@ -179,11 +179,11 @@ func agyTurnUnderWay(homes ...string) string { return agyTurnWithin(agyBusyWindo
 // the last connection closes it: a -wal with something in it, written to
 // within window, is a turn under way. Neither of the others is one. The
 // .db itself is written as the last connection closes (its checkpoint),
-// so it is new right after agy or the app quits; and a read-only open of
-// a database closed that way, magpie's own reading of the conversation
-// for Sessions and Usage among them (OpenReadOnly), makes an empty -wal
-// (and a -shm) where there was none, so an empty one is new each time a
-// conversation is read. Both counted before, and refused a switch as "in
+// so it is new right after agy or the app quits; and a plain read-only
+// open of a database closed that way (another reader's; magpie's
+// OpenReadOnly opens it immutable) makes an empty -wal (and a -shm) where
+// there was none, so an empty one is new each time such a reader reads a
+// conversation. Both counted before, and refused a switch as "in
 // the middle of a turn" with agy and the app idle or quit
 // (jimlee0824v2 on X). A folder that can't be read tells nothing either
 // way.

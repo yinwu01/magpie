@@ -594,16 +594,15 @@ func (h *hermesDB) eachMessageOf(q hermesQuery, sid string, words bool, fn func(
 }
 
 // parseHermes uses a read transaction for a consistent snapshot while the
-// writer runs in WAL mode. The connection opens in mode=ro, which does not
-// modify state.db itself; SQLite may create an empty state.db-wal and a
-// state.db-shm when the store was cleanly closed. Cache identity includes
-// the WAL: usage and titles can change without a DB-file mtime change.
+// writer runs in WAL mode. The connection is provider.OpenReadOnly's,
+// which adds no file to Hermes' folder. Cache identity includes the
+// WAL: usage and titles can change without a DB-file mtime change.
 func parseHermes(f file) *state {
 	s := &state{Size: f.size, Mod: f.mod.UnixNano()}
 	if f.m().hermes == nil {
 		return s
 	}
-	// The connection enforces mode=ro; the transaction needs only a snapshot.
+	// The connection only reads; the transaction needs only a snapshot.
 	tx, err := f.m().hermes.db.BeginTx(context.Background(), nil)
 	if err != nil {
 		return s
