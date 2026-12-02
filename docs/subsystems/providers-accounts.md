@@ -690,7 +690,13 @@ or Anthropic key's, a relay's GPT, Cursor's -fast variant). Before, those
 read the given id, so a Codex model listed as `luna` had no Fast, and a
 routing group refused it as a Fast or Ultrafast member
 (`TestFastModesByTheVendorsID`). What the user said of the model is kept
-by the id it is listed by, `ModelFastOffered` (#8107) too. One id is one model of a provider: the latest given it has it,
+by the id it is listed by, `ModelFastOffered` (#8107) too. An account's
+usage windows are read by the own id too: routing and the usage caps
+read its allowance so (`candidate.windowsModel`), and a window's whole
+counts a logged call by it, a quota group's by the listed id
+(`QuotaWindow.CountsCall`; #8661, `TestListedModelReadsThePluginsWindow`,
+`TestWindowHoldsCountsAModelListedByAnotherID`); routing reads a key's
+windows by the model as listed (#8710). One id is one model of a provider: the latest given it has it,
 and the one before is listed by its own id again (the CLI names it; the
 editor refuses two rows given one id in one save). A model of the
 provider's own id that another is listed by (`grok-4.6` beside

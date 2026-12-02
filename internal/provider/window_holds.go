@@ -134,6 +134,24 @@ func (w QuotaWindow) CountsIn(ws []QuotaWindow, model string) bool {
 	return false
 }
 
+// CountsCall is CountsIn for a call magpie recorded to model, by the id
+// its provider lists it by (the usage log's), where own gives the
+// provider's own id behind that id (OwnModelIDs). A window the vendor or
+// its plugin binds to models names their own ids, so it counts the call
+// by own (#8661: a plugin's week bound to openrouter-4o counts a call to
+// it listed as claude-opus-5.5); a quota group, picked from the list,
+// counts it as listed.
+func (w QuotaWindow) CountsCall(ws []QuotaWindow, model string, own func(string) string) bool {
+	if !w.Group {
+		model = own(model)
+	}
+	return w.CountsIn(ws, model)
+}
+
+// OwnModelIDs is OwnModelID of the provider pid, its ids read once, for
+// a reader of many calls (the usage log's).
+func OwnModelIDs(pid string) func(string) string { return modelIDsOf(pid).ownOf }
+
 // PoolMembers are the per-model windows among ws whose models draw on
 // pool window w's allowance: the ones its pool's name was given to
 // (googleAccount.pools), else, when none was (a pool read with only its

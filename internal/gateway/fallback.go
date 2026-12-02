@@ -246,7 +246,7 @@ func (c candidate) pooled(now time.Time) bool {
 	if c.p.Account == nil {
 		return false
 	}
-	return allowances(c.p.Account.UsageAgent())[c.p.Account.User].Pooled(c.model, provider.SpentShareOf(c.p.Routing), now)
+	return allowances(c.p.Account.UsageAgent())[c.p.Account.User].Pooled(c.windowsModel(), provider.SpentShareOf(c.p.Routing), now)
 }
 
 // who is the key or account itself, however many the provider has on: a
@@ -1069,12 +1069,15 @@ func capHeld(p, acct provider.Provider, model string, now time.Time) *capHold {
 		return nil
 	}
 	al, known := allowances(a.UsageAgent())[a.User]
-	h := al.CapHeld(model, caps, now)
+	// its windows count a model the user lists by another id by the
+	// account's own id (candidate.windowsModel, #8661)
+	m := acct.OwnModelID(model)
+	h := al.CapHeld(m, caps, now)
 	if h == nil {
 		if p.CapCareful {
 			// what can't be told is not spent (plugins#349)
-			if why := carefulDoubt(a, al, known, model, caps, now); why != "" {
-				used, _ := al.For(model, now)
+			if why := carefulDoubt(a, al, known, m, caps, now); why != "" {
+				used, _ := al.For(m, now)
 				return &capHold{cap: capShare(caps), used: used, unread: why}
 			}
 		}

@@ -91,7 +91,8 @@ func readCareful(ctx context.Context, ps []provider.Provider, models []string) {
 				continue
 			}
 			al, known := allowances(a.UsageAgent())[a.User]
-			if carefulDoubt(a, al, known, models[i], caps, now) == "" {
+			// by the account's own id of a model listed by another (#8661)
+			if carefulDoubt(a, al, known, acct.OwnModelID(models[i]), caps, now) == "" {
 				continue
 			}
 			key := a.UsageAgent() + "/" + strings.ToLower(a.User)

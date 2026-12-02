@@ -470,6 +470,16 @@ func (a *Account) UsageAgent() string {
 	return a.Agent
 }
 
+// PluginWindowsForTest are the windows a plugin's usage answer gives the
+// account's card, for other packages' tests.
+func PluginWindowsForTest(usage []byte) []QuotaWindow {
+	var u plugin.Usage
+	if json.Unmarshal(usage, &u) != nil {
+		return nil
+	}
+	return quotaOfPlugin(SubscriptionQuota{}, u).Windows
+}
+
 // PluginAllowanceForTest is the allowance a plugin's usage answer gives
 // routing, for the gateway's tests.
 func PluginAllowanceForTest(usage []byte, now time.Time) Allowance {
