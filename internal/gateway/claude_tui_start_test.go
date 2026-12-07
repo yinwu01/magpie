@@ -102,7 +102,7 @@ pwd >> '`+cwds+`'`)
 	trustInProfile(t, h, caller)
 	h.ask("Primary working directory: "+caller, "hi") // fails the test on anything but 200
 	b, _ := os.ReadFile(cwds)
-	ran := strings.Fields(string(b))
+	ran := foldersWritten(b)
 	if len(ran) != 1 || evalSymlinks(ran[0]) == evalSymlinks(caller) {
 		t.Fatalf("the answered run ran in %q, the caller's folder %s", ran, caller)
 	}

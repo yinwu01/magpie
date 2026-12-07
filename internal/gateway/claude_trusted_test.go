@@ -125,7 +125,7 @@ func untrustedKeepsSession(t *testing.T, profile string, starts int) {
 		t.Fatalf("the resumed run was told more than the turn:\n%s", told)
 	}
 	b, _ := os.ReadFile(cwds)
-	for _, d := range strings.Fields(string(b)) {
+	for _, d := range foldersWritten(b) {
 		if evalSymlinks(d) == evalSymlinks(caller) {
 			t.Fatalf("a run went in the caller's folder %s, which the user never trusted", caller)
 		}
@@ -146,7 +146,7 @@ func TestClaudeTUIFolderTrustedLaterRunInAtOnce(t *testing.T) {
 		t.Fatalf("the run started the helper %d times, want once", n)
 	}
 	b, _ := os.ReadFile(cwds)
-	ran := strings.Fields(string(b))
+	ran := foldersWritten(b)
 	if len(ran) == 0 || evalSymlinks(ran[len(ran)-1]) != evalSymlinks(caller) {
 		t.Fatalf("the run after the user trusted %s ran in %q", caller, ran)
 	}
