@@ -101,7 +101,14 @@ done
 	bb, _ := os.ReadFile(filepath.Join(dir, "dirs"))
 	e, _ := os.ReadFile(filepath.Join(dir, "env"))
 	m, _ := os.ReadFile(filepath.Join(dir, "told"))
-	return strings.Fields(string(bb)), evalSymlinks(work), s, string(e), string(m)
+	return foldersWritten(bb), evalSymlinks(work), s, string(e), string(m)
+}
+
+// foldersWritten gives the folders a script standing in for Claude Code
+// wrote with pwd, one a line: a folder's path can hold a space (a temp
+// folder on a drive named with one, #9346), so they are not read as words.
+func foldersWritten(b []byte) []string {
+	return strings.FieldsFunc(string(b), func(r rune) bool { return r == '\n' })
 }
 
 // Every run works in the same folder: Claude Code puts its working
