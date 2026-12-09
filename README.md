@@ -3,23 +3,29 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（13 个）
+## 这一轮的新提交（19 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
 | [#9606](https://github.com/yetone/magpie/issues/9606) | 只有钱包窗口的卡片在菜单栏显示余额，不再显示“0% used”；套餐卡旁的钱包也不再多出一个 0%；卡片自身余额下保留钱包行。 | [`6b954c80`](https://github.com/yinwu01/magpie/commit/6b954c80b3ffbf8d8cd0725ce933e54061cd9166) tray: a wallet-only card says its balance, not 0% used (#9606) | 代码 |
 | [#9605](https://github.com/yetone/magpie/issues/9605) | TUI 的钱包窗口（只有余额、没有占比）显示余额文字，不再画成 0% 进度条。 | [`cd84742c`](https://github.com/yinwu01/magpie/commit/cd84742cf78e0ced2f153a207862f86bbdc93e3d) tui: a wallet window says its balance, not a 0% meter (#9605) | 代码 |
 | [#9390](https://github.com/yetone/magpie/issues/9390) | WorkBuddy 账号切换在任何 umask 下都保留应用文件原有的权限（umask 077 下仍为 0644）。 | [`b427a458`](https://github.com/yinwu01/magpie/commit/b427a458e9166aae9a73e247adf8a9552efe541c) provider: a WorkBuddy switch keeps the app's file mode under any umask (#9390) | 代码 |
+| [#9325](https://github.com/yetone/magpie/issues/9325) | Codex 登录工作区的 x-openai-account-routing-override 不再随请求发给号池账号；以其他账号签名转发的 compaction 也不再带 luna-reserve、turn-state 和这个头，Codex 自己的登录仍带上它们。 | [`cac17eb0`](https://github.com/yinwu01/magpie/commit/cac17eb0f496a14d7b56ed8c7d41a78b67286893) gateway: x-openai-account-routing-override stays off pool accounts (#9325) | 代码 |
 | [#8141](https://github.com/yetone/magpie/issues/8141) | 已用尽档里，未到 100% 的账号排在 100% 且花赠额（credits）的账号之前，后者仍排在 100% 且无 credits 的账号之前。 | [`6db7d548`](https://github.com/yinwu01/magpie/commit/6db7d548efcc126f00486834d82bb00367416b5f) routing: an account at 98-99% goes before one spending credits (#8141) | 代码 |
 | [#9623](https://github.com/yetone/magpie/issues/9623) | twoAccountPlugin 先在测试 HOME 写入空 catalog，它启动的插件 host 不再后台同步 models.dev，probeRows 改 http.DefaultClient.Transport 时不再有数据竞争。 | [`64f34858`](https://github.com/yinwu01/magpie/commit/64f34858afa4e1ced7ef4277cafb358c64b0fd98) provider tests: twoAccountPlugin's hosts sync no catalog under probeRows (#9623) | 测试 |
 | [#9600](https://github.com/yetone/magpie/issues/9600) | agyUsage 用 atomic 计数读取次数，TestAgyLoopSwitchesOnAcpQuotaRefusal 在 -race 下不再报数据竞争。 | [`c8dcb09d`](https://github.com/yinwu01/magpie/commit/c8dcb09dd9c38d768e31e2937f9b21c429959f03) provider tests: agyUsage counts its reads atomically (#9600) | 测试 |
+| [#9578](https://github.com/yetone/magpie/issues/9578) | plugin-key-hint 比对插件图标解析后的地址，src 为相对路径（#8015）时在两个引擎里通过。 | [`5308a7d9`](https://github.com/yinwu01/magpie/commit/5308a7d9121d521f7e2ec7835f95c6b67b68a13b) gui tests: plugin-key-hint reads the picture's resolved address (#9578) | 测试 |
 | [#9511](https://github.com/yetone/magpie/issues/9511) | plugin-registry-icon 测试改用 reader.cjs 的 recordNavigationErrors，WebKit 在第二次 goto 时被截断的 translate 读取不再算页面错误。 | [`bf5125b0`](https://github.com/yinwu01/magpie/commit/bf5125b0146439bc9588c075217fc4409ae126da) gui tests: plugin-registry-icon lets off WebKit's cut-off reads (#9511) | 测试 |
 | [#9493](https://github.com/yetone/magpie/issues/9493) | form-align 的页面和 Connect 页都改用 recordNavigationErrors，WebKit 下导航截断的 /api 读取不再记为页面错误。 | [`511978fb`](https://github.com/yinwu01/magpie/commit/511978fb50f1822107eac926a56bb4c019210f2b) gui tests: form-align lets WebKit cut off reads on navigation (#9493) | 测试 |
 | [#9489](https://github.com/yetone/magpie/issues/9489) | websearch-places 的“off, Settings says so first”子测试先等 Settings 第二次绘制完成再截图，WebKit 不再报 Element is not attached。 | [`39d93c4c`](https://github.com/yinwu01/magpie/commit/39d93c4c01a2c24241d6729020e1d5b82438c7bd) gui tests: websearch-places waits for Settings' second draw (#9489) | 测试 |
 | [#9486](https://github.com/yetone/magpie/issues/9486) | zenKeyServer 在开始和结束时清空进程级的 rest，前面测试留下的 Go 429 rest 不再让后面的 Zen free 测试收到 429。 | [`35bb0cca`](https://github.com/yinwu01/magpie/commit/35bb0ccabd74dd96c25003172b9127d19f960db8) gateway tests: zenKeyServer leaves no Go rest behind (#9486) | 测试 |
+| [#9327](https://github.com/yetone/magpie/issues/9327) | library-commands-import 在 Chromium ja 420 下先把第 5 行滚进列表可见区再点它的勾选框，不再点到列表下方的说明行。 | [`971da574`](https://github.com/yinwu01/magpie/commit/971da5746c0be6ccc5396e5c66a0c0fc5767afdc) gui tests: library-commands-import scrolls row 4 into view to press it (#9327) | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
+| [#9173](https://github.com/yetone/magpie/issues/9173) | update-hide 的页面错误改走 reader.cjs 的 recordNavigationErrors，WebKit 在重载时被截断的读取报告不再让测试变红。 | [`7457fc0b`](https://github.com/yinwu01/magpie/commit/7457fc0b94034df63c70c0eaab526b1bebff433a) gui tests: update-hide lets off WebKit's cut-off read on reload (#9173) | 测试 |
 | [#8731](https://github.com/yetone/magpie/issues/8731) | TestToolMemoryThroughTheGateway 改为检查网关从未发出 roots/list，不再用 2.5s 时限，负载高时不再误报。 | [`cb1b1b93`](https://github.com/yinwu01/magpie/commit/cb1b1b9345ab3f6686ddb37c28f0c4e62f5e7fb7) cli tests: the memory test fails on a roots/list ask, not on the clock (#8731) | 测试 |
 | [#8715](https://github.com/yetone/magpie/issues/8715) | TestMoveCodexThreads 的 hot rollout 时间戳设在一小时后，负载下运行变慢也仍算最近写入，不再被移动。 | [`3eca489e`](https://github.com/yinwu01/magpie/commit/3eca489e3404cda9965b3ed8261139a522ab5a30) sessions tests: a hot Codex rollout stays recent under load (#8715) | 测试 |
+| [#8706](https://github.com/yetone/magpie/issues/8706) | TestPluginPageReadsWhatItDeclared 的限流检查不再依赖两次请求落在同一秒内，负载下也稳定。 | [`b5137178`](https://github.com/yinwu01/magpie/commit/b5137178cc92de2b3fee04bc2c18a574326769e0) gui tests: TestPluginPageReadsWhatItDeclared's 429 holds for a late set (#8706) | 测试 |
+| [#8703](https://github.com/yetone/magpie/issues/8703) | model-test-why 按名称查找模型芯片右键菜单里的测试项和复制 ID 项，不再数菜单项总数。 | [`5334b5ff`](https://github.com/yinwu01/magpie/commit/5334b5fff23fb993240c6f87f7feaaf18096a419) gui tests: model-test-why finds the chip menu's items by name (#8703) | 测试 |
 
 ## 之前贴在 issue 里、还没合的提交（15 个）
 
@@ -51,4 +57,4 @@
 git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
 ```
 
-生成时 `origin/main` 在 `359c49b297`，表里每个提交都核对过确实在 fork 的对应分支顶端。
+生成时 `origin/main` 在 `2b3a84539c`，表里每个提交都核对过确实在 fork 的对应分支顶端。
