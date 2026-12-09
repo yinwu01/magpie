@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（33 个）
+## 这一轮的新提交（34 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -27,6 +27,7 @@
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292) | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
 | [#9217](https://github.com/yetone/magpie/issues/9217) | 托盘面板改选 Manual 组模型的测试里，假后端对 saved.js 的 /api/groups/saved 读取返回空结果，不再记为错误请求。 | [`e5e11a40`](https://github.com/yinwu01/magpie/commit/e5e11a404ab1d99a77974a6ebdb999ccee9bb512) gui tests: panel-routing-pick answers the panel's saved read (#9217) | 测试 |
+| [#9212](https://github.com/yetone/magpie/issues/9212) | purpose-filter 测试在点开用途筛选后先等菜单的第一行出现再读取，不再因 sesscombo.js 的懒加载而读到空菜单。 | [`90dd1c35`](https://github.com/yinwu01/magpie/commit/90dd1c357f5733a15d4178e1e7ed51951cf3cb4c) gui tests: purpose-filter waits for the filter menu's rows (#9212) | 测试 |
 | [#9173](https://github.com/yetone/magpie/issues/9173) | update-hide 的页面错误改走 reader.cjs 的 recordNavigationErrors，WebKit 在重载时被截断的读取报告不再让测试变红。 | [`7457fc0b`](https://github.com/yinwu01/magpie/commit/7457fc0b94034df63c70c0eaab526b1bebff433a) gui tests: update-hide lets off WebKit's cut-off read on reload (#9173) | 测试 |
 | [#9152](https://github.com/yetone/magpie/issues/9152) | update-stable-newest 的页面错误改走 reader.cjs 的 recordNavigationErrors，WebKit 在重载时被截断的读取报告不再让测试变红。 | [`c88aece3`](https://github.com/yinwu01/magpie/commit/c88aece34c2f7de14c0c48c9a711c5c35a78867e) gui tests: update-stable-newest lets off WebKit's cut-off read on reload (#9152) | 测试 |
 | [#9020](https://github.com/yetone/magpie/issues/9020) | library-mcp-hub 和 settings-lines-wrap 改用 reader.cjs 的共享过滤，WebKit 在页面跳转时截断的 /api/drift 读取不再算作页面错误。 | [`f1bec5f4`](https://github.com/yinwu01/magpie/commit/f1bec5f4e2400420c069d56d0c9ea7e1cc91232c) gui tests: library-mcp-hub and settings-lines-wrap let off a cut-off read (#9020) | 测试 |
@@ -71,4 +72,4 @@
 git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
 ```
 
-生成时 `origin/main` 在 `2b3a84539c`，表里每个提交都核对过确实在 fork 的对应分支顶端。
+生成时 `origin/main` 在 `7d1a7393ff`，表里每个提交都核对过确实在 fork 的对应分支顶端。
