@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（65 个）
+## 这一轮的新提交（66 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292) | 测试 |
 | [#9291](https://github.com/yetone/magpie/issues/9291) | routing-slide-no-layout 按行在该帧的布局位置加自身动画剩余位移核对连线终点（Chromium 另核对行的盒子），WebKit 帧内时钟前移不再让它变红。 | [`b605817c`](https://github.com/yinwu01/magpie/commit/b605817c96b5ff78603ac373d55098775e619481) gui tests: routing slide wires measured at the frame's own time (#9291) | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
+| [#9283](https://github.com/yetone/magpie/issues/9283) | fallback-all 测试在设置页第二次绘制完成后才点 Add，#pop 不再因按下和松开跨过重绘而打不开。 | [`a5612c6c`](https://github.com/yinwu01/magpie/commit/a5612c6c7ea7e857fb514a97953b2651ad67ee0c) gui tests: fallback-all presses Add after Settings' second draw (#9283) | 测试 |
 | [#9271](https://github.com/yetone/magpie/issues/9271) | market-used 测试现在等真正的 MCP 市场列表出现，不再把加载中的六张占位卡当成列表读取。 | [`ff952862`](https://github.com/yinwu01/magpie/commit/ff952862b7ce8b1934d811556ab3177574495ad4) gui tests: market-used waits for the list, not its placeholders (#9271) | 测试 |
 | [#9242](https://github.com/yetone/magpie/issues/9242) | routing-fold-binding-window 改用 reader.cjs 的 recordNavigationErrors，WebKit 在页面跳转时被拒的 /api/groups/saved 读取不再算作页面错误。 | [`43c3b79e`](https://github.com/yinwu01/magpie/commit/43c3b79ecc25cd59ef993681a932dd4316f1c112) gui tests: routing-fold-binding-window lets off WebKit's cut-off read (#9242) | 测试 |
 | [#9240](https://github.com/yetone/magpie/issues/9240) | routing-bar-shortest 改用 recordNavigationErrors 记录页面错误，WebKit 导航时中断的 /api/groups/saved 读取不再算作页面错误。 | [`865db575`](https://github.com/yinwu01/magpie/commit/865db5755b49d97ecc12d05d6986c9d540096c51) gui tests: routing-bar-shortest lets off WebKit's cut-off reads (#9240) | 测试 |
