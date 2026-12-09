@@ -52,6 +52,7 @@ func codexSignedIn(t *testing.T, spares ...string) {
 	// home within 30s would otherwise keep Codex's sign-in off the list
 	provider.ForgetAccounts()
 	t.Cleanup(provider.ForgetAccounts)
+	codexListWaitsForFake(t)
 }
 
 // usedUp stands in for the ChatGPT backend with acct-1 out of its

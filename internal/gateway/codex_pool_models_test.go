@@ -119,6 +119,7 @@ func codexFreeBesidePro(t *testing.T) (tried func() string) {
 	old := provider.CodexBase
 	provider.CodexBase = up.URL + "/backend-api/codex"
 	t.Cleanup(func() { provider.CodexBase = old })
+	codexListWaitsForFake(t)
 
 	return func() string {
 		mu.Lock()
