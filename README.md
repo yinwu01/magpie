@@ -95,4 +95,28 @@
 git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
 ```
 
+## main 上已经修好、还开着的 issue（17 个）
+
+整理补丁时顺带核对的，不是新提交。每个都看过：issue 现在是 open，修复提交在 `origin/main`（核对时在 `c2c450eee`）上，帖子里没有人在等回复，yetone 也没有写过要留着等确认。
+
+| Issue | 报告人 | 修复它的提交 | 说明 |
+| --- | --- | --- | --- |
+| [#9209](https://github.com/yetone/magpie/issues/9209) | yetone | [`dadd8531a`](https://github.com/yetone/magpie/commit/dadd8531a)、[`a602dee47`](https://github.com/yetone/magpie/commit/a602dee47) | dadd8531a 和 a602dee47（记在已关闭的 #7605 下）已在 main。settings-search 在 main 7d1a7393 上两个引擎 18/18 通过（本机运行）。 |
+| [#8323](https://github.com/yetone/magpie/issues/8323) | yetone | [`347cebefd`](https://github.com/yetone/magpie/commit/347cebefd) | 347cebefd 已在 main：/native 对设成 Select none 的供应商只放行方舟的媒体路径，是 issue 里的第一种做法。 |
+| [#7390](https://github.com/yetone/magpie/issues/7390) | yetone | [`e1fd8d5ba`](https://github.com/yetone/magpie/commit/e1fd8d5ba) | e1fd8d5ba 已在 main：编辑器关闭后才加载完的费率字段不再读已清空的 draft。帖子里几次红都早于这个提交；提交里没有写 #7390。 |
+| [#5965](https://github.com/yetone/magpie/issues/5965) | yetone | [`5fcd6726d`](https://github.com/yetone/magpie/commit/5fcd6726d)、[`4fcd65351`](https://github.com/yetone/magpie/commit/4fcd65351) | 5fcd6726d 和 4fcd65351 已在 main：onRequest 的时限从 250ms 提到 15s（onEvent 1s），帖子里的红正是撞了 250ms。这两个提交的标题里没有写 #5965。 |
+| [#3938](https://github.com/yetone/magpie/issues/3938) | keeyangyy | [`55a190f19`](https://github.com/yetone/magpie/commit/55a190f19)、[`985b9f1a0`](https://github.com/yetone/magpie/commit/985b9f1a0) | 55a190f19 和 985b9f1a0 已在 main（v0.1.2855 起）：第一条消息固定的会话不再共用一个 id。报告人说发版后再看，之后没有回复。 |
+| [#3932](https://github.com/yetone/magpie/issues/3932) | yhong91 | [`4d9058a98`](https://github.com/yetone/magpie/commit/4d9058a98) | 4d9058a98 已在 main：方舟 Agent Plan 的模型列表里有 kimi-k3.1-pro。 |
+| [#3918](https://github.com/yetone/magpie/issues/3918) | lghnb | [`fc43c69e5`](https://github.com/yetone/magpie/commit/fc43c69e5) | fc43c69e5 已在 main（v0.1.2040 起）：Routing 按会话里最后一次切换的思考强度显示和发送。我在帖子里已撤回自己的补丁。 |
+| [#3893](https://github.com/yetone/magpie/issues/3893) | CandyACE | [`8063d3cf9`](https://github.com/yetone/magpie/commit/8063d3cf9) | 8063d3cf9 已在 main（v0.1.2181 起）：「自动更新」的说明只写检查新版本，下载由另一行说明。 |
+| [#3887](https://github.com/yetone/magpie/issues/3887) | hheei | [`b59e4b747`](https://github.com/yetone/magpie/commit/b59e4b747) | b59e4b747 已在 main（v0.1.2855 起）：换账号的会话去掉上一个账号的加密内容。yetone 请报告人在仍失败时回复，之后五周没有回复。 |
+| [#3883](https://github.com/yetone/magpie/issues/3883) | Murciee | [`0ed9891de`](https://github.com/yetone/magpie/commit/0ed9891de) | 0ed9891de 已在 main（v0.1.2855 起）：OpenCode 2 读取的 providers.magpie 随 magpie 的模型列表更新。 |
+| [#3868](https://github.com/yetone/magpie/issues/3868) | why8023 | [`fae438b4a`](https://github.com/yetone/magpie/commit/fae438b4a)、[`6cfe78635`](https://github.com/yetone/magpie/commit/6cfe78635) | fae438b4a 和 6cfe78635 已在 main（v0.1.2855 起）：重新开启接管后主连接恢复，连不上时不再显示已接入。 |
+| [#3821](https://github.com/yetone/magpie/issues/3821) | MengXiangxi | [`7a1bfaf2f`](https://github.com/yetone/magpie/commit/7a1bfaf2f)、[`ef7f55fe9`](https://github.com/yetone/magpie/commit/ef7f55fe9) | 7a1bfaf2f 和 ef7f55fe9 已在 main（v0.1.2181 起）：只有 magpie.hooks 的插件出现在 Discover 里。帖子里另一处缓存 404 已拆到 #4067。 |
+| [#3820](https://github.com/yetone/magpie/issues/3820) | GuoJinguang | [`ed9d849a2`](https://github.com/yetone/magpie/commit/ed9d849a2)、[`7e7600439`](https://github.com/yetone/magpie/commit/7e7600439) | ed9d849a2 和 7e7600439 已在 main（v0.1.2181 起）。报告人在真实中转上确认过 1K、2K、4K 都按请求的尺寸返回。 |
+| [#3622](https://github.com/yetone/magpie/issues/3622) | gkd2323c | [`6cb1cfb79`](https://github.com/yetone/magpie/commit/6cb1cfb79) | 6cb1cfb79 已在 main（v0.1.1705 起）：bun.lock 仍引用的 tarball 不再被删，落后的 lock 会被修正。yetone 请报告人在仍有问题时回复，之后六周没有回复。 |
+| [#3616](https://github.com/yetone/magpie/issues/3616) | ianchenx | [`67b12956a`](https://github.com/yetone/magpie/commit/67b12956a) | 67b12956a 已在 main：改写 rollout 时每行长度不变，已经错位的 fork 偏移会修回。帖子里没有未回复的问题。 |
+| [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
+| [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的供应商编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
+
 生成时 `origin/main` 在 `c2c450eee0`，表里每个提交都核对过确实在 fork 的对应分支顶端。
