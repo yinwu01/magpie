@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（48 个）
+## 这一轮的新提交（49 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | [#8141](https://github.com/yetone/magpie/issues/8141) | 已用尽档里，未到 100% 的账号排在 100% 且花赠额（credits）的账号之前，后者仍排在 100% 且无 credits 的账号之前。 | [`6db7d548`](https://github.com/yinwu01/magpie/commit/6db7d548efcc126f00486834d82bb00367416b5f) routing: an account at 98-99% goes before one spending credits (#8141) | 代码 |
 | [#7616](https://github.com/yetone/magpie/issues/7616) | 交互模式没能粘贴的消息改走 -p 后，该 -p run 的工具结果分支和忙时重发都继续以 -p 从切开的会话接着跑，不再整段重放给新的交互 run。 | [`ffbcc01f`](https://github.com/yinwu01/magpie/commit/ffbcc01f64aa6a76d7bd4d270cb968ac089b1ec0) claude: a branch or retry of an unpasted message's -p run goes on as -p (#7616) | 代码 |
 | [#6082](https://github.com/yetone/magpie/issues/6082) | 同一秒内重设 key 限额后，之前在途的请求不再计入新窗口；账户窗口重新读取后在途请求仍计入原窗口。 | [`b19e1f44`](https://github.com/yinwu01/magpie/commit/b19e1f4463633ef5d45b7adceeb77057d25f4ab8) budget: a limit set again within a second holds no request from before (#6082) | 代码 |
+| [#5652](https://github.com/yetone/magpie/issues/5652) | MCP 服务器在退出前写出的最后一条回复，检查、hub 和 Codex 的运行现在都能读到，不再报成“已退出”。 | [`ddffda34`](https://github.com/yinwu01/magpie/commit/ddffda34b5b31893143e91b59afe8bd12986775a) library: an MCP server's reply written as it exits is read (#5652) | 代码 |
 | [#5643](https://github.com/yetone/magpie/issues/5643) | 中转站列出的带横线日期快照 id（gpt-6.1-sol-2026-09-29）在目录查询中取得基础模型的上下文窗口、输出上限、推理档位和发布日期，名称和价格不借用。 | [`a095c97c`](https://github.com/yinwu01/magpie/commit/a095c97c88587468cf133f31e529fb7678f4c989) catalog: a dashed-date snapshot id has its model's window (#5643) | 代码 |
 | [#9623](https://github.com/yetone/magpie/issues/9623) | twoAccountPlugin 先在测试 HOME 写入空 catalog，它启动的插件 host 不再后台同步 models.dev，probeRows 改 http.DefaultClient.Transport 时不再有数据竞争。 | [`64f34858`](https://github.com/yinwu01/magpie/commit/64f34858afa4e1ced7ef4277cafb358c64b0fd98) provider tests: twoAccountPlugin's hosts sync no catalog under probeRows (#9623) | 测试 |
 | [#9600](https://github.com/yetone/magpie/issues/9600) | agyUsage 用 atomic 计数读取次数，TestAgyLoopSwitchesOnAcpQuotaRefusal 在 -race 下不再报数据竞争。 | [`c8dcb09d`](https://github.com/yinwu01/magpie/commit/c8dcb09dd9c38d768e31e2937f9b21c429959f03) provider tests: agyUsage counts its reads atomically (#9600) | 测试 |
