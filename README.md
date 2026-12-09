@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（36 个）
+## 这一轮的新提交（37 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@
 | [#8707](https://github.com/yetone/magpie/issues/8707) | TestClaudeHeaderReceivedDuringFailedUsage 的第二次读卡片固定落在 claudeAskFloor 之内，机器负载高、两次读卡片间隔超过 30 秒时不再重读 /usage 而变红。 | [`ee581dbd`](https://github.com/yinwu01/magpie/commit/ee581dbd186a5533093e81795e6ae0bbf83716cf) provider tests: the header test's second card is inside the usage floor (#8707) | 测试 |
 | [#8706](https://github.com/yetone/magpie/issues/8706) | TestPluginPageReadsWhatItDeclared 的限流检查不再依赖两次请求落在同一秒内，负载下也稳定。 | [`b5137178`](https://github.com/yinwu01/magpie/commit/b5137178cc92de2b3fee04bc2c18a574326769e0) gui tests: TestPluginPageReadsWhatItDeclared's 429 holds for a late set (#8706) | 测试 |
 | [#8703](https://github.com/yetone/magpie/issues/8703) | model-test-why 按名称查找模型芯片右键菜单里的测试项和复制 ID 项，不再数菜单项总数。 | [`5334b5ff`](https://github.com/yinwu01/magpie/commit/5334b5fff23fb993240c6f87f7feaaf18096a419) gui tests: model-test-why finds the chip menu's items by name (#8703) | 测试 |
+| [#8089](https://github.com/yetone/magpie/issues/8089) | TestProvidersWriteGrowsNoBufferItsSize 现在在单独的子进程里统计分配字节，其他测试留下的 goroutine 不再计入。 | [`79666284`](https://github.com/yinwu01/magpie/commit/7966628467be656141a2235b2578f3764d83b8b1) gui: the Providers write test counts bytes in its own process (#8089) | 测试 |
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255) | 测试 |
 
 ## 之前贴在 issue 里、还没合的提交（15 个）
