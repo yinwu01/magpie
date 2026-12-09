@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/yetone/magpie/internal/provider"
@@ -81,15 +82,24 @@ func (v *slowVendor) seen() []string {
 	return slices.Clone(v.order)
 }
 
-// within waits for cond, failing the test after a few seconds.
+// within waits for cond as long as a loaded machine may need: five seconds
+// were too few for the chat page's turn to reach the vendor in a full run
+// at a load of 80 (#8714). A state that never comes is stopped by the
+// run's -timeout, whose stacks show the within call that waited.
 func within(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if cond() {
-			return
-		}
+	for !cond() {
+		time.Sleep(5 * time.Millisecond)
 	}
-	t.Fatalf("timed out waiting for %s", what)
+}
+
+// within has no bar of its own: a state that comes six seconds on, read
+// on a fake clock, is waited for.
+func TestWithinWaitsPastFiveSeconds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		within(t, "a state six seconds away", func() bool { return time.Since(start) >= 6*time.Second })
+	})
 }
 
 // A provider's MaxConcurrency (Discord, Lemon) is how many requests are out
@@ -231,12 +241,10 @@ func TestLanesLimitLifted(t *testing.T) {
 	if !ok {
 		t.Fatal("no limit refused")
 	}
-	select {
-	case r2 := <-got:
-		r2()
-	case <-time.After(2 * time.Second):
-		t.Fatal("lifting the limit left the queue waiting")
-	}
+	// lifting the limit lets the queued one go, waited for with no bar of
+	// its own, as within waits
+	r2 := <-got
+	r2()
 	r1()
 	r1() // twice is once
 	r3()
