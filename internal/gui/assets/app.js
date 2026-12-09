@@ -1589,18 +1589,19 @@ function expandLink(a) {
     const request = ++agentExpandRequest;
     const want = open ? null : a.id;
     const own = want && agentPrefsOf(a);
-    // its sheet's rows (agentcompact.js: Context window, a plugin agent's
-    // settings, Advanced) drawn with it, so it measures once
-    const compact = own && !window.agentCompactFill;
+    // its sheet's rows (agentcompact.js: Long conversations, a plugin
+    // agent's settings, Advanced; agentwindow.js: Context window) drawn
+    // with it, so it measures once (#6373: the window's row came ~80px late)
+    const compact = own && !window.agentCompactFill, win = own && a.fields.length && !window.agentWindowFill;
     // and Kimi Code's Subagents line (kimisub.js) and Hermes's other
     // profiles and side tasks (hermesrows.js) are there to measure
     const kim = want && subLine(a) && !window.kimiSubLine, spd = want && speedOf(a) && !window.speedField, hrm = want && a.fields.some(hermesBot) && !window.hermesRows;
     // sheet measures once: its settings are read first (#5360, chiperman)
-    if ((own && (!prefs || compact)) || kim || spd || hrm) {
+    if ((own && (!prefs || compact || win)) || kim || spd || hrm) {
       const label = [...b.childNodes];
       b.disabled = true;
       saving(b, t("Loading…"));
-      try { await Promise.all([own && !prefs && loadSettings(), compact && import("./agentcompact.js"), kim && import("./kimisub.js"), spd && import("./agentspeed.js"), hrm && import("./hermesrows.js")]); }
+      try { await Promise.all([own && !prefs && loadSettings(), compact && import("./agentcompact.js"), win && import("./agentwindow.js"), kim && import("./kimisub.js"), spd && import("./agentspeed.js"), hrm && import("./hermesrows.js")]); }
       catch (e) { if (request === agentExpandRequest && b.isConnected) statusErr(e); return; }
       finally { b.disabled = false; doneSaving(b); b.replaceChildren(...label); }
       if (request !== agentExpandRequest || !b.isConnected || view !== "agents") return;
@@ -21179,9 +21180,10 @@ async function openAgentPrefs(a) {
   head.append(el("b", "", t("{agent} settings", { agent: a.name })));
   const list = el("div", "list prefs");
   for (const id of ids) list.append($("#" + id));
-  agentCompactIn(list, ids, a);
   if (a.telemetry) list.append(telemetryRow(a));
   ompAdvisorIn(list, a);
+  // last, as in Details: its Context window ends the list
+  agentCompactIn(list, ids, a);
   const bar = el("div", "bar");
   const done = el("button", "primary", t("Done"));
   done.type = "button";

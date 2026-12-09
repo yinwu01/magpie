@@ -5,8 +5,9 @@
 // for all its models, from a menu, and a model of its own with its size on
 // a line each, added from the agent's model picker. "*" is all of them,
 // any other key the model as the catalog has it (settings.AgentContexts).
-// Nothing set is each model's own window. app.js imports this when an
-// agent's sheet opens, so it weighs nothing on the core.
+// Nothing set is each model's own window. app.js imports this before an
+// agent's Details opens, and agentcompact.js when another sheet holds the
+// agent's settings, so it weighs nothing on the core.
 const WINDOW_SIZES = [128e3, 200e3, 256e3, 400e3, 512e3, 1e6];
 const windowWord = (n) => contextsText({ "*": n }).toUpperCase();
 

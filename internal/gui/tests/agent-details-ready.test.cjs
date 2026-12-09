@@ -23,9 +23,9 @@ async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "n
   const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion });
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(60000);
-  const errors = [], settingsAsked = held(), settings = held(), compactAsked = held(), compact = held();
-  t.after(async () => { settings.release(); compact.release(); await browser.close(); });
-  let reads = 0, fail = false;
+  const errors = [], settingsAsked = held(), settings = held(), compactAsked = held(), compact = held(), windowAsked = held(), windowMod = held();
+  t.after(async () => { settings.release(); compact.release(); windowMod.release(); await browser.close(); });
+  let reads = 0, fail = false, holdWindow = false, extra = {};
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     const animate = Element.prototype.animate;
@@ -49,7 +49,7 @@ async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "n
       settingsAsked.release();
       await settings.promise;
       if (fail) return route.fulfill({ status: 500, body: "settings unavailable" });
-      return json({ lang, theme: "light", tray: "panel", compactAt: 200000, codexAgentsV1: true, visionModels: [], imageGenModels: [], workbuddyCheckins: [], lanURLs: [], titleModels: [], redactWords: [] });
+      return json({ lang, theme: "light", tray: "panel", compactAt: 200000, codexAgentsV1: true, visionModels: [], imageGenModels: [], workbuddyCheckins: [], lanURLs: [], titleModels: [], redactWords: [], ...extra });
     }
     if (url.pathname === "/api/plugins") return json({ plugins: [] });
     if (url.pathname === "/api/usage/quotas") return json([]);
@@ -57,6 +57,7 @@ async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "n
     if (url.pathname === "/api/providers") return json({ providers: [], presets: [], excluded: [], gateway: { running: true, window: true } });
     if (url.pathname.startsWith("/api/")) return json({});
     if (url.pathname === "/agentcompact.js") { compactAsked.release(); await compact.promise; }
+    if (url.pathname === "/agentwindow.js" && holdWindow) { windowAsked.release(); await windowMod.promise; }
     const file = path.join(assets, url.pathname === "/" ? "index.html" : url.pathname);
     const contentType = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" }[path.extname(file)];
     try { await route.fulfill({ body: await fs.readFile(file), contentType }); }
@@ -64,7 +65,7 @@ async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "n
   });
   await page.goto("http://magpie.test/?view=agents");
   await link(page, "codex").waitFor();
-  return { page, errors, settingsAsked, settings, compactAsked, compact, reads: () => reads, fail: (v) => { fail = v; } };
+  return { page, errors, settingsAsked, settings, compactAsked, compact, windowAsked, windowMod, reads: () => reads, fail: (v) => { fail = v; }, holdWindow: () => { holdWindow = true; }, settingsWith: (o) => { extra = o; } };
 }
 
 async function slideEndsWhole(page, id) {
@@ -149,6 +150,29 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     assert.equal(await page.locator(row("codex") + " .ag-exp").count(), 0, "a cold controls module still delays measurement");
     f.compact.release();
     await page.locator(row("codex") + " .agent-compact").waitFor();
+    await slideEndsWhole(page, "codex");
+    assert.equal(f.reads(), 1);
+    assert.deepEqual(f.errors, []);
+  });
+
+  // Settings loads agentcompact.js alone (an agent's own Long conversations
+  // said under every agent's); Details still waits for agentwindow.js, whose
+  // Context window row came ~80px after the sheet measured (#6373)
+  test(`${engine}: controls Settings loaded still wait for the Context window import`, async (t) => {
+    const f = await openPage(t, engine), { page } = f;
+    f.settingsWith({ agentCompacts: { claude: { at: 300000 } } });
+    f.holdWindow();
+    f.settings.release(); f.compact.release();
+    await page.locator("#prefs").click();
+    await page.locator("#view-settings").waitFor();
+    await page.locator("#fullContextSegs .compact-own").waitFor({ state: "attached" });
+    assert(await page.evaluate(() => typeof window.agentCompactFill == "function" && typeof window.agentWindowFill != "function"), "Settings loaded the controls only");
+    await page.locator('#nav button[data-view="agents"]').click();
+    await link(page, "codex").click();
+    await f.windowAsked.promise;
+    assert.equal(await page.locator(row("codex") + " .ag-exp").count(), 0, "a cold Context window module still delays measurement");
+    f.windowMod.release();
+    await page.locator(row("codex") + " .ag-prefs .agent-window").waitFor();
     await slideEndsWhole(page, "codex");
     assert.equal(f.reads(), 1);
     assert.deepEqual(f.errors, []);
