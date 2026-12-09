@@ -31,20 +31,36 @@ func resetUsed(t *testing.T) {
 	})
 }
 
-// A reading the Usage page made 50s ago, which routing takes for its own,
-// is 50s old already: routing reads again in 10s, not a minute from when it
+// A reading the Usage page made 30s ago, which routing takes for its own,
+// is 30s old already: routing reads again in 30s, not a minute from when it
 // took it. Counted from then, an account near its cap was sent on a
 // reading up to two minutes old (#1295).
 func TestAllowancesCountFromTheReading(t *testing.T) {
 	signIn(t)
 	rememberLogins(true) // this home's account, not the last test's
 	resetUsed(t)
-	read := time.Now().Add(-50 * time.Second)
+	// 30s old, so a loaded machine has 30s before the cached reading's
+	// minute ends and the read goes to the vendor instead
+	read := time.Now().Add(-30 * time.Second)
 	five := time.Now().Add(2 * time.Hour)
 	loginUsageCache.Lock()
 	loginUsageCache.m = map[string]loginUsageEntry{"codex/me@example.com": {at: read,
 		q: SubscriptionQuota{Provider: "codex", Windows: []QuotaWindow{{Name: "5 hours", Used: 96, ResetsAt: &five, Span: 5 * time.Hour}}}}}
 	loginUsageCache.Unlock()
+	// the first ask waits for its reading only firstWait, and past it
+	// answers with the reading kept on disk, which this home hasn't: on
+	// a loaded machine it can read 0% (#8797). Asked again once the reading
+	// is in, it answers with that.
+	Allowances("codex")
+	for {
+		usedCache.Lock()
+		done := usedCache.loading["codex"]
+		usedCache.Unlock()
+		if done == nil {
+			break
+		}
+		<-done
+	}
 	if u, _ := Allowances("codex")["me@example.com"].For("gpt-5.5", time.Now()); u != 96 {
 		t.Fatalf("read %v%%, want the Usage page's 96%%", u)
 	}
