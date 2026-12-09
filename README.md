@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（28 个）
+## 这一轮的新提交（30 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -26,8 +26,10 @@
 | [#9327](https://github.com/yetone/magpie/issues/9327) | library-commands-import 在 Chromium ja 420 下先把第 5 行滚进列表可见区再点它的勾选框，不再点到列表下方的说明行。 | [`971da574`](https://github.com/yinwu01/magpie/commit/971da5746c0be6ccc5396e5c66a0c0fc5767afdc) gui tests: library-commands-import scrolls row 4 into view to press it (#9327) | 测试 |
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292) | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
+| [#9217](https://github.com/yetone/magpie/issues/9217) | 托盘面板改选 Manual 组模型的测试里，假后端对 saved.js 的 /api/groups/saved 读取返回空结果，不再记为错误请求。 | [`e5e11a40`](https://github.com/yinwu01/magpie/commit/e5e11a404ab1d99a77974a6ebdb999ccee9bb512) gui tests: panel-routing-pick answers the panel's saved read (#9217) | 测试 |
 | [#9173](https://github.com/yetone/magpie/issues/9173) | update-hide 的页面错误改走 reader.cjs 的 recordNavigationErrors，WebKit 在重载时被截断的读取报告不再让测试变红。 | [`7457fc0b`](https://github.com/yinwu01/magpie/commit/7457fc0b94034df63c70c0eaab526b1bebff433a) gui tests: update-hide lets off WebKit's cut-off read on reload (#9173) | 测试 |
 | [#9020](https://github.com/yetone/magpie/issues/9020) | library-mcp-hub 和 settings-lines-wrap 改用 reader.cjs 的共享过滤，WebKit 在页面跳转时截断的 /api/drift 读取不再算作页面错误。 | [`f1bec5f4`](https://github.com/yinwu01/magpie/commit/f1bec5f4e2400420c069d56d0c9ea7e1cc91232c) gui tests: library-mcp-hub and settings-lines-wrap let off a cut-off read (#9020) | 测试 |
+| [#8999](https://github.com/yetone/magpie/issues/8999) | routing-group-fold 改用 reader.cjs 的 recordNavigationErrors，WebKit 被重新加载截断的 /api/groups/saved 读取不再算作页面错误。 | [`d7954b5b`](https://github.com/yinwu01/magpie/commit/d7954b5bc7b6a05339d3b020c4ef825ab08c9372) gui tests: routing-group-fold lets off WebKit's cut-off reads (#8999) | 测试 |
 | [#8841](https://github.com/yetone/magpie/issues/8841) | menu-touch-keyboard 改用 reader.cjs 的 recordNavigationErrors，WebKit 对被跳转打断的 /api/usage/traffic 读取报的页面错误不再让测试失败。 | [`dc34c0d5`](https://github.com/yinwu01/magpie/commit/dc34c0d57ecf025b98cdea4e91299c2ad929d883) gui tests: menu-touch-keyboard lets off WebKit's cut-off /api reads (#8841) | 测试 |
 | [#8797](https://github.com/yetone/magpie/issues/8797) | TestAllowancesCountFromTheReading 先等后台读数返回再检查，种入的读数改为 30 秒前，机器负载高时不再读到 0% 或去问真实服务。 | [`4cf2f758`](https://github.com/yinwu01/magpie/commit/4cf2f75872b8f27c3472542ce76401d8ce4e4002) provider tests: TestAllowancesCountFromTheReading waits for its reading (#8797) | 测试 |
 | [#8731](https://github.com/yetone/magpie/issues/8731) | TestToolMemoryThroughTheGateway 改为检查网关从未发出 roots/list，不再用 2.5s 时限，负载高时不再误报。 | [`cb1b1b93`](https://github.com/yinwu01/magpie/commit/cb1b1b9345ab3f6686ddb37c28f0c4e62f5e7fb7) cli tests: the memory test fails on a roots/list ask, not on the clock (#8731) | 测试 |
