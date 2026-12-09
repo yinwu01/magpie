@@ -3,10 +3,11 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（62 个）
+## 这一轮的新提交（64 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
+| [#9622](https://github.com/yetone/magpie/issues/9622) | Mistral 登录的等待 goroutine 在登录开始时读一次控制台地址和轮询间隔，测试换回包变量不再和它竞争。 | [`b41c8303`](https://github.com/yinwu01/magpie/commit/b41c830324429842fc9d061843c6ec80be817937) provider: a Mistral sign-in's wait keeps the console and poll interval it started with (#9622) | 代码 |
 | [#9606](https://github.com/yetone/magpie/issues/9606) | 只有钱包窗口的卡片在菜单栏显示余额，不再显示“0% used”；套餐卡旁的钱包也不再多出一个 0%；卡片自身余额下保留钱包行。 | [`6b954c80`](https://github.com/yinwu01/magpie/commit/6b954c80b3ffbf8d8cd0725ce933e54061cd9166) tray: a wallet-only card says its balance, not 0% used (#9606) | 代码 |
 | [#9605](https://github.com/yetone/magpie/issues/9605) | TUI 的钱包窗口（只有余额、没有占比）显示余额文字，不再画成 0% 进度条。 | [`cd84742c`](https://github.com/yinwu01/magpie/commit/cd84742cf78e0ced2f153a207862f86bbdc93e3d) tui: a wallet window says its balance, not a 0% meter (#9605) | 代码 |
 | [#9534](https://github.com/yetone/magpie/issues/9534) | 插件账号靠积分续用时，一分钟的 credits 休息结束后再次因额度被拒，现在休息到拒绝给出的时间或已用尽窗口重置为止（点名模型时只休息该模型），期间不再立即重问；Codex 仍是一分钟。 | [`0aa8e4f3`](https://github.com/yinwu01/magpie/commit/0aa8e4f385ce6a97b3d550d4ca06292837f8249e) gateway: a plugin account on credits refused again rests till its window (#9534) | 代码 |
@@ -65,6 +66,7 @@
 | [#7016](https://github.com/yetone/magpie/issues/7016) | routing-rows-fit 按卡片现在的写法（服务商和模型之间用空格）检查成员行，两种引擎五种语言都通过。 | [`739690b5`](https://github.com/yinwu01/magpie/commit/739690b5a5d9fcc5dabc8d9f62f96633d69e22e5) gui tests: routing-rows-fit reads the member line the card draws (#7016) | 测试 |
 | [#6666](https://github.com/yetone/magpie/issues/6666) | saved-signedout-remove 测试不再把窗口自己发的 /api/update/using 记为页面的 POST，两个引擎、中英文都通过。 | [`919fe5b2`](https://github.com/yinwu01/magpie/commit/919fe5b2f179fa6e296a1bb24c3cfda7cd454fc7) gui tests: saved-signedout-remove leaves update/using out of its posts (#6666) | 测试 |
 | [#6499](https://github.com/yetone/magpie/issues/6499) | usage-range-times 测试只数起止时间两个输入框，不再把 76ceff87c 加的“往前几小时”输入框算进去。 | [`de7198fe`](https://github.com/yinwu01/magpie/commit/de7198fe4208f839bb7538df7e9df98b984bbc63) gui tests: usage-range-times reads only the start and end time (#6499) | 测试 |
+| [#6213](https://github.com/yetone/magpie/issues/6213) | TestClaudeCdKeptParseReadAgain 改为把克隆放回缓存，不再原地修改后台保存正在编码的 *state，-race 下不再报数据竞争。 | [`d8661f27`](https://github.com/yinwu01/magpie/commit/d8661f27ed5e2da6b111ba06bb5afff531c361d0) sessions tests: the /cd kept-parse test never edits a parse a save reads (#6213) | 测试 |
 | [#5263](https://github.com/yetone/magpie/issues/5263) | traywindows 和 traycolumns 两个 Mac 托盘图片测试只在开启 cgo 时编译，darwin 交叉 vet 不再报 trayImagePNG 未定义。 | [`a0431288`](https://github.com/yinwu01/magpie/commit/a0431288f26a5f88903fa5eb4190d6abb16fb90d) gui: the tray image tests build only with cgo (#5263) | 测试 |
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255) | 测试 |
 | [#5248](https://github.com/yetone/magpie/issues/5248) | claudetui 的测试经 testenv 在独立的临时 HOME 中运行，不再读写运行者自己的 HOME 和 XDG 目录。 | [`a4fe3088`](https://github.com/yinwu01/magpie/commit/a4fe3088907bd06fe08cf76a7cf09f33319775ca) claudetui tests: they run in a home of their own, not the user's (#5248) | 测试 |
@@ -96,7 +98,7 @@
 单个提交：每个提交在自己的分支上（表里的链接页面顶部有分支名），例如
 
 ```
-git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
+git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git cherry-pick FETCH_HEAD
 ```
 
 ## main 上已经修好、还开着的 issue（15 个）
