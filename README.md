@@ -6,7 +6,7 @@
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉；如果改成一个提交全部替换，这 13 个可以不取。
 
-## 这一轮的新提交（81 个）
+## 这一轮的新提交（82 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -14,7 +14,8 @@
 | [#9606](https://github.com/yetone/magpie/issues/9606) | 只有钱包窗口的卡片在菜单栏显示余额，不再显示“0% used”；套餐卡旁的钱包也不再多出一个 0%；卡片自身余额下保留钱包行。 | [`6b954c80`](https://github.com/yinwu01/magpie/commit/6b954c80b3ffbf8d8cd0725ce933e54061cd9166) tray: a wallet-only card says its balance, not 0% used (#9606)<br>分支 `fix/9606-tray-wallet-share` | 代码 |
 | [#9605](https://github.com/yetone/magpie/issues/9605) | TUI 的钱包窗口（只有余额、没有占比）显示余额文字，不再画成 0% 进度条。 | [`cd84742c`](https://github.com/yinwu01/magpie/commit/cd84742cf78e0ced2f153a207862f86bbdc93e3d) tui: a wallet window says its balance, not a 0% meter (#9605)<br>分支 `fix/9605-tui-wallet-cell` | 代码 |
 | [#9534](https://github.com/yetone/magpie/issues/9534) | 插件账号使用 credits 续用时，一分钟的 credits 休息结束后再次因额度被拒，现在休息到拒绝给出的时间或已用尽的窗口重置为止（拒绝指明模型时只休息该模型），期间不再立即重新请求；Codex 仍是一分钟。 | [`0aa8e4f3`](https://github.com/yinwu01/magpie/commit/0aa8e4f385ce6a97b3d550d4ca06292837f8249e) gateway: a plugin account on credits refused again rests till its window (#9534)<br>分支 `fix/9534-credits-quota-hold` | 代码 |
-| [#9527](https://github.com/yetone/magpie/issues/9527) | 路由页里因过高而折叠的分组不再为其展开时的行保留高度，舞台不再超出窗口。 | [`6149db7c`](https://github.com/yinwu01/magpie/commit/6149db7c6480e6cbbaa102b20e2941a0e3b75420) routing: a route folded as too tall holds no room for its open rows (#9527)<br>分支 `fix/9527-big-group-fold` | 代码 |
+| [#9527](https://github.com/yetone/magpie/issues/9527) | 路由页里因过高而折叠的分组不再为展开时的行保留高度，stage 不再超出窗口。 | [`6149db7c`](https://github.com/yinwu01/magpie/commit/6149db7c6480e6cbbaa102b20e2941a0e3b75420) routing: a route folded as too tall holds no room for its open rows (#9527)<br>分支 `fix/9527-big-group-fold` | 代码 |
+| [#9478](https://github.com/yetone/magpie/issues/9478) | MCP router 开着、Library 里有 Remote magpie 的 router 时，magpie 自带但只能提示如何设置的工具（没有可用搜索的 web_search、没有绘图模型的 generate_image）由 router 的副本提供。Library > MCP 里 router 那一行现在另起一行写明这些工具经它提供，五种语言都有；原来写的是这些工具来自本 Library。 | [`d5fcee1d`](https://github.com/yinwu01/magpie/commit/d5fcee1d97c8fb1cceddd1ac1a4b1a3e715ad6d7) library: a Remote magpie's row names the dead own tools it gives (#9478)<br>分支 `fix/9478-twins-dead-tools` | 代码 |
 | [#9464](https://github.com/yetone/magpie/issues/9464) | 原样转发的流内限流或 5xx 错误，最后一次尝试和用量记录都按其状态记账（429 rate），不再记成 200；只从文字读出的 4xx 不采用，账号照旧休息。 | [`5ff2e4bb`](https://github.com/yinwu01/magpie/commit/5ff2e4bbafe3a509a86292d3a1063d2eed5df588) gateway: a relayed rate limit books 429 on its last try (#9464)<br>分支 `fix/9464-relayed-error-status` | 代码 |
 | [#9390](https://github.com/yetone/magpie/issues/9390) | WorkBuddy 账号切换在任何 umask 下都保留应用文件原有的权限（umask 077 下仍为 0644）。 | [`b427a458`](https://github.com/yinwu01/magpie/commit/b427a458e9166aae9a73e247adf8a9552efe541c) provider: a WorkBuddy switch keeps the app's file mode under any umask (#9390)<br>分支 `fix/9390-appswitch-mode-r2` | 代码 |
 | [#9385](https://github.com/yetone/magpie/issues/9385) | 路由分组页点智能创建后，页面在 Playwright 1.62.1 的 WebKit 里滚到顶部，不再因滚动锚定停在中途；Safari、应用自己的 WKWebView 和 WebKitGTK 没有验证。 | [`4243b1e6`](https://github.com/yinwu01/magpie/commit/4243b1e63f12807fc1157ad84d26b60bf8e24442) routing groups: Smart create scrolls to the top in WebKit (#9385)<br>分支 `fix/9385-dock-scroll-wait` | 代码 |
