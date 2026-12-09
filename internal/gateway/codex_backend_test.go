@@ -28,12 +28,26 @@ func chatgpt(t *testing.T, h http.HandlerFunc) *httptest.Server {
 	t.Helper()
 	setHome(t, t.TempDir()) // no sign-ins but the test's
 	forgetCodexLists(t)
+	codexListWaitsForFake(t)
 	up := httptest.NewServer(h)
 	t.Cleanup(up.Close)
 	was := provider.CodexBase
 	provider.CodexBase = up.URL + "/backend-api/codex"
 	t.Cleanup(func() { provider.CodexBase = was })
 	return up
+}
+
+// codexListWaitsForFake gives a first ask of Codex's model list, for the
+// rest of the test, until the fake backend answers, as long as one ask is
+// given (codexListFetch). Past codexModelsWait's 3s the ask is answered
+// with Codex's last list of its own, which a test has none of, so on a
+// loaded box a fake answering late left out the entries the test read
+// (#8718, #8719). A test of that wait sets its own after its setup.
+func codexListWaitsForFake(t *testing.T) {
+	t.Helper()
+	was := codexModelsWait
+	codexModelsWait = codexListFetch
+	t.Cleanup(func() { codexModelsWait = was })
 }
 
 func codexPost(t *testing.T, body string) (int, string) {
