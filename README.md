@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（38 个）
+## 这一轮的新提交（41 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -24,10 +24,12 @@
 | [#9489](https://github.com/yetone/magpie/issues/9489) | websearch-places 的“off, Settings says so first”子测试先等 Settings 第二次绘制完成再截图，WebKit 不再报 Element is not attached。 | [`39d93c4c`](https://github.com/yinwu01/magpie/commit/39d93c4c01a2c24241d6729020e1d5b82438c7bd) gui tests: websearch-places waits for Settings' second draw (#9489) | 测试 |
 | [#9486](https://github.com/yetone/magpie/issues/9486) | zenKeyServer 在开始和结束时清空进程级的 rest，前面测试留下的 Go 429 rest 不再让后面的 Zen free 测试收到 429。 | [`35bb0cca`](https://github.com/yinwu01/magpie/commit/35bb0ccabd74dd96c25003172b9127d19f960db8) gateway tests: zenKeyServer leaves no Go rest behind (#9486) | 测试 |
 | [#9470](https://github.com/yetone/magpie/issues/9470) | #2718 的两个 rest 测试的 waitUsed 现在等自己的用量读数回来（ReadUsageNow），不再拿前面测试留下的 100% 当作读数。 | [`8bdf847e`](https://github.com/yinwu01/magpie/commit/8bdf847e9cf00c50ca855909c4f8ad597f1d72e8) gateway tests: the #2718 rest tests wait for their own reading (#9470) | 测试 |
+| [#9380](https://github.com/yetone/magpie/issues/9380) | group-null-members 的两个测试改用 recordNavigationErrors，WebKit 在重新加载时被截断的 /api 读取不再让测试变红。 | [`8b49ee64`](https://github.com/yinwu01/magpie/commit/8b49ee64ff844cda611a524d54f6d6752a50b1c1) gui tests: group-null-members lets off WebKit reads its reload cuts off (#9380) | 测试 |
 | [#9327](https://github.com/yetone/magpie/issues/9327) | library-commands-import 在 Chromium ja 420 下先把第 5 行滚进列表可见区再点它的勾选框，不再点到列表下方的说明行。 | [`971da574`](https://github.com/yinwu01/magpie/commit/971da5746c0be6ccc5396e5c66a0c0fc5767afdc) gui tests: library-commands-import scrolls row 4 into view to press it (#9327) | 测试 |
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292) | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
 | [#9242](https://github.com/yetone/magpie/issues/9242) | routing-fold-binding-window 改用 reader.cjs 的 recordNavigationErrors，WebKit 在页面跳转时被拒的 /api/groups/saved 读取不再算作页面错误。 | [`43c3b79e`](https://github.com/yinwu01/magpie/commit/43c3b79ecc25cd59ef993681a932dd4316f1c112) gui tests: routing-fold-binding-window lets off WebKit's cut-off read (#9242) | 测试 |
+| [#9240](https://github.com/yetone/magpie/issues/9240) | routing-bar-shortest 改用 recordNavigationErrors 记录页面错误，WebKit 导航时中断的 /api/groups/saved 读取不再算作页面错误。 | [`865db575`](https://github.com/yinwu01/magpie/commit/865db5755b49d97ecc12d05d6986c9d540096c51) gui tests: routing-bar-shortest lets off WebKit's cut-off reads (#9240) | 测试 |
 | [#9217](https://github.com/yetone/magpie/issues/9217) | 托盘面板改选 Manual 组模型的测试里，假后端对 saved.js 的 /api/groups/saved 读取返回空结果，不再记为错误请求。 | [`e5e11a40`](https://github.com/yinwu01/magpie/commit/e5e11a404ab1d99a77974a6ebdb999ccee9bb512) gui tests: panel-routing-pick answers the panel's saved read (#9217) | 测试 |
 | [#9212](https://github.com/yetone/magpie/issues/9212) | purpose-filter 测试在点开用途筛选后先等菜单的第一行出现再读取，不再因 sesscombo.js 的懒加载而读到空菜单。 | [`90dd1c35`](https://github.com/yinwu01/magpie/commit/90dd1c357f5733a15d4178e1e7ed51951cf3cb4c) gui tests: purpose-filter waits for the filter menu's rows (#9212) | 测试 |
 | [#9173](https://github.com/yetone/magpie/issues/9173) | update-hide 的页面错误改走 reader.cjs 的 recordNavigationErrors，WebKit 在重载时被截断的读取报告不再让测试变红。 | [`7457fc0b`](https://github.com/yinwu01/magpie/commit/7457fc0b94034df63c70c0eaab526b1bebff433a) gui tests: update-hide lets off WebKit's cut-off read on reload (#9173) | 测试 |
@@ -44,6 +46,7 @@
 | [#8706](https://github.com/yetone/magpie/issues/8706) | TestPluginPageReadsWhatItDeclared 的限流检查不再依赖两次请求落在同一秒内，负载下也稳定。 | [`b5137178`](https://github.com/yinwu01/magpie/commit/b5137178cc92de2b3fee04bc2c18a574326769e0) gui tests: TestPluginPageReadsWhatItDeclared's 429 holds for a late set (#8706) | 测试 |
 | [#8703](https://github.com/yetone/magpie/issues/8703) | model-test-why 按名称查找模型芯片右键菜单里的测试项和复制 ID 项，不再数菜单项总数。 | [`5334b5ff`](https://github.com/yinwu01/magpie/commit/5334b5fff23fb993240c6f87f7feaaf18096a419) gui tests: model-test-why finds the chip menu's items by name (#8703) | 测试 |
 | [#8089](https://github.com/yetone/magpie/issues/8089) | TestProvidersWriteGrowsNoBufferItsSize 现在在单独的子进程里统计分配字节，其他测试留下的 goroutine 不再计入。 | [`79666284`](https://github.com/yinwu01/magpie/commit/7966628467be656141a2235b2578f3764d83b8b1) gui: the Providers write test counts bytes in its own process (#8089) | 测试 |
+| [#5263](https://github.com/yetone/magpie/issues/5263) | traywindows 和 traycolumns 两个 Mac 托盘图片测试只在开启 cgo 时编译，darwin 交叉 vet 不再报 trayImagePNG 未定义。 | [`a0431288`](https://github.com/yinwu01/magpie/commit/a0431288f26a5f88903fa5eb4190d6abb16fb90d) gui: the tray image tests build only with cgo (#5263) | 测试 |
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255) | 测试 |
 
 ## 之前贴在 issue 里、还没合的提交（15 个）
