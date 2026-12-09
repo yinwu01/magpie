@@ -6,7 +6,7 @@
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉；如果改成一个提交全部替换，这 13 个可以不取。
 
-## 这一轮的新提交（89 个）
+## 这一轮的新提交（90 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -89,6 +89,7 @@
 | [#7016](https://github.com/yetone/magpie/issues/7016) | routing-rows-fit 按卡片现在的写法（服务商和模型之间用空格）检查成员行，两种引擎五种语言都通过。 | [`739690b5`](https://github.com/yinwu01/magpie/commit/739690b5a5d9fcc5dabc8d9f62f96633d69e22e5) gui tests: routing-rows-fit reads the member line the card draws (#7016)<br>分支 `fix/7016-member-line` | 测试 |
 | [#6666](https://github.com/yetone/magpie/issues/6666) | saved-signedout-remove 测试不再把窗口自己发的 /api/update/using 记为页面的 POST，两个引擎、中英文都通过。 | [`919fe5b2`](https://github.com/yinwu01/magpie/commit/919fe5b2f179fa6e296a1bb24c3cfda7cd454fc7) gui tests: saved-signedout-remove leaves update/using out of its posts (#6666)<br>分支 `fix/6666-saved-using-post` | 测试 |
 | [#6663](https://github.com/yetone/magpie/issues/6663) | modal-backdrop 测试在 Linux 桌面版期望没有 backdrop blur，和 7c37424fc 之后的样式一致。 | [`46937cd1`](https://github.com/yinwu01/magpie/commit/46937cd1345df3a81614d9ec3d3e43602c07ea99) gui tests: modal-backdrop expects no blur in the Linux app (#6663)<br>分支 `fix/6663-linux-backdrop-test` | 测试 |
+| [#6628](https://github.com/yetone/magpie/issues/6628) | login-export 测试按列表长度取最后一行，Claude 账号行有五行时也检查导出行在最后、没有加号。 | [`51ae3e79`](https://github.com/yinwu01/magpie/commit/51ae3e79b6d00e78b87c4d6040e6a265449c93ad) gui tests: login-export checks Export is last, however many rows (#6628)<br>分支 `fix/6628-account-rows` | 测试 |
 | [#6499](https://github.com/yetone/magpie/issues/6499) | usage-range-times 测试只数起止时间两个输入框，不再把 76ceff87c 加的“往前几小时”输入框算进去。 | [`de7198fe`](https://github.com/yinwu01/magpie/commit/de7198fe4208f839bb7538df7e9df98b984bbc63) gui tests: usage-range-times reads only the start and end time (#6499)<br>分支 `fix/6499-range-time-scope` | 测试 |
 | [#6475](https://github.com/yetone/magpie/issues/6475) | desktop-tiers 测试先等 Claude Desktop 展开行里的分档方块画出来再数，不再报 no tiers square。 | [`693691ef`](https://github.com/yinwu01/magpie/commit/693691efe6607cdcc2f2bf400bd7f3e509fc33b3) gui tests: desktop-tiers waits for the tiers square to draw (#6475)<br>分支 `fix/6475-tiers-square-wait` | 测试 |
 | [#6213](https://github.com/yetone/magpie/issues/6213) | TestClaudeCdKeptParseReadAgain 改为把克隆放回缓存，不再原地修改后台保存正在编码的 *state，-race 下不再报数据竞争。 | [`d8661f27`](https://github.com/yinwu01/magpie/commit/d8661f27ed5e2da6b111ba06bb5afff531c361d0) sessions tests: the /cd kept-parse test never edits a parse a save reads (#6213)<br>分支 `fix/6213-cd-test-save` | 测试 |
