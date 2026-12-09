@@ -50,6 +50,11 @@ func zenKeyServer(t *testing.T, models []string, zen func(auth string) (int, str
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	// the go provider's rests are process-wide: a 429 an earlier test's
+	// Zen gave go/deepseek-v4.1-flash-free must not answer this one, nor
+	// this one's the next (#9486, as #6717)
+	noRests()
+	t.Cleanup(noRests)
 	p := provider.Provider{ID: "go", Name: "OpenCode Go", Preset: "opencode-go", Key: "sk-go-users-own",
 		Chat: provider.OpenCodeGoChat, Responses: provider.OpenCodeGoChat, Anthropic: provider.OpenCodeGoAnthropic, Models: models}
 	if models == nil {
