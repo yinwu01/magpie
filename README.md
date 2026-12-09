@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（55 个）
+## 这一轮的新提交（56 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | [#9325](https://github.com/yetone/magpie/issues/9325) | Codex 登录工作区的 x-openai-account-routing-override 不再随请求发给号池账号；以其他账号签名转发的 compaction 也不再带 luna-reserve、turn-state 和这个头，Codex 自己的登录仍带上它们。 | [`cac17eb0`](https://github.com/yinwu01/magpie/commit/cac17eb0f496a14d7b56ed8c7d41a78b67286893) gateway: x-openai-account-routing-override stays off pool accounts (#9325) | 代码 |
 | [#8141](https://github.com/yetone/magpie/issues/8141) | 已用尽档里，未到 100% 的账号排在 100% 且花赠额（credits）的账号之前，后者仍排在 100% 且无 credits 的账号之前。 | [`6db7d548`](https://github.com/yinwu01/magpie/commit/6db7d548efcc126f00486834d82bb00367416b5f) routing: an account at 98-99% goes before one spending credits (#8141) | 代码 |
 | [#7616](https://github.com/yetone/magpie/issues/7616) | 交互模式没能粘贴的消息改走 -p 后，该 -p run 的工具结果分支和忙时重发都继续以 -p 从切开的会话接着跑，不再整段重放给新的交互 run。 | [`45c22f0f`](https://github.com/yinwu01/magpie/commit/45c22f0f03eacd3e0cddc0fe5a0ace9a4a9aa143) claude: a branch or retry of an unpasted message's -p run goes on as -p (#7616) | 代码 |
+| [#7193](https://github.com/yetone/magpie/issues/7193) | Pi、Step Code 和跑在 Pi 上的 Raft agent，models.json 里手动添加、地址指向本机网关的 provider 或模型，其调用不再算作本地会话。 | [`7028e9e2`](https://github.com/yinwu01/magpie/commit/7028e9e28b0768fc1ce8247bf4974f25e1218be2) sessions: a Pi provider at magpie's address is not a local session's (#7193) | 代码 |
 | [#6814](https://github.com/yetone/magpie/issues/6814) | 本机交互模式粘贴图片失败后 12 小时内，带图片的回合不再先交给等待中的交互运行，直接走 claude -p。 | [`54497010`](https://github.com/yinwu01/magpie/commit/54497010bdb1a45cb29e1522e78e401f7e4bca79) claude: image turns skip the waiting interactive run after a failed paste (#6814) | 代码 |
 | [#6082](https://github.com/yetone/magpie/issues/6082) | 同一秒内重设 key 限额后，之前在途的请求不再计入新窗口；账户窗口重新读取后在途请求仍计入原窗口。 | [`b19e1f44`](https://github.com/yinwu01/magpie/commit/b19e1f4463633ef5d45b7adceeb77057d25f4ab8) budget: a limit set again within a second holds no request from before (#6082) | 代码 |
 | [#5652](https://github.com/yetone/magpie/issues/5652) | MCP 服务器在退出前写出的最后一条回复，检查、hub 和 Codex 的运行现在都能读到，不再报成“已退出”。 | [`ddffda34`](https://github.com/yinwu01/magpie/commit/ddffda34b5b31893143e91b59afe8bd12986775a) library: an MCP server's reply written as it exits is read (#5652) | 代码 |
