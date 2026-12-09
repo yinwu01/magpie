@@ -79,7 +79,10 @@ const callCacheVersion = "calls-v15"
 // antigravity 3: a call the vendor's response id names counts once by it,
 // in whichever conversation's database it is (antigravityCallID): a
 // subagent's call was its own and its parent's.
-var callParseVersions = map[string]int{"agy": 2, "antigravity": 3, "cindy": 2, "codex": 3, "pi": 1, "raft": 1, "zcode": 4}
+// pi 2, raft 2, stepcode 1: a call to a provider or model the user gave
+// the gateway's address in models.json is the gateway's, and left out
+// (piGatewayCall).
+var callParseVersions = map[string]int{"agy": 2, "antigravity": 3, "cindy": 2, "codex": 3, "pi": 2, "raft": 2, "stepcode": 1, "zcode": 4}
 
 // CallCacheVersion is callCacheVersion and callParseVersions, for a cache
 // of what is made of the calls (usage's requests-v1.bin and heatmap): a
@@ -660,7 +663,7 @@ func (s callDiskState) restore() *callFile {
 		}
 	}
 	if s.PiOn {
-		st.Pi = &piCarry{s.PiHeader, s.PiCwd, s.PiSince, s.PiProvider, s.PiModel, s.PiStepTimes}
+		st.Pi = &piCarry{Header: s.PiHeader, Cwd: s.PiCwd, Since: s.PiSince, Provider: s.PiProvider, Model: s.PiModel, StepTimes: s.PiStepTimes}
 	}
 	if s.GrokOn {
 		st.Grok = &grokCallCarry{Since: s.GrokSince, Model: s.GrokModel, Asked: s.GrokAsked}
