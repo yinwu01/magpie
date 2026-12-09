@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
-每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
+每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
 #7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。其余提交按表里的顺序叠在一起，文本上没有冲突。
 每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。失败只在高负载或特定时序下出现的，正文写明了是怎样强制或注入出来的。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉；如果改成一个提交全部替换，这 13 个可以不取。
 
-## 这一轮的新提交（88 个）
+## 这一轮的新提交（89 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -76,6 +76,7 @@
 | [#8784](https://github.com/yetone/magpie/issues/8784) | routing-pause 的暂停规则测试现在直接等待拒绝提示文字，超时会报出状态栏文字、title 和请求，不再把空字符串当成错误提示比较。 | [`467cd898`](https://github.com/yinwu01/magpie/commit/467cd8981eeee2fe77dea96cdfc58bb06b23c13a) gui tests: routing-pause waits for a bare pause's refusal itself (#8784)<br>分支 `fix/8784-pause-status-wait` | 测试 |
 | [#8731](https://github.com/yetone/magpie/issues/8731) | TestToolMemoryThroughTheGateway 改为检查网关从未发出 roots/list，不再用 2.5s 时限，负载高时不再误报。 | [`cb1b1b93`](https://github.com/yinwu01/magpie/commit/cb1b1b9345ab3f6686ddb37c28f0c4e62f5e7fb7) cli tests: the memory test fails on a roots/list ask, not on the clock (#8731)<br>分支 `fix/8731-roots-not-asked` | 测试 |
 | [#8720](https://github.com/yetone/magpie/issues/8720) | gateway_hook_test.go 的七个异步 hook 测试在第一次请求前先等插件宿主加载完 hook，recall hook 的时限设为 10 秒；宿主启动慢或 recall 慢时测试不再失败。 | [`d53a5b6a`](https://github.com/yinwu01/magpie/commit/d53a5b6a001c67f1f65fd39967b2abc2a3e8a4b6) gateway tests: hook tests ask once the plugin host has loaded the hooks (#8720)<br>分支 `fix/8720-async-hook-recall` | 测试 |
+| [#8719](https://github.com/yetone/magpie/issues/8719) | Codex 模型列表测试的共用准备（chatgpt、codexSignedIn、codexFreeBesidePro）把首次列表请求的等待设为单次请求上限，测试读到的是假后端的列表，不再受 codexModelsWait 回退影响。 | [`a4e2d736`](https://github.com/yinwu01/magpie/commit/a4e2d736cb217883a5f2147238c450dc0eb5b015) gateway tests: a Codex list test's first ask waits for its fake backend (#8718, #8719)<br>分支 `fix/8719-codex-list-wait` | 测试 |
 | [#8715](https://github.com/yetone/magpie/issues/8715) | TestMoveCodexThreads 的 hot rollout 时间戳设在一小时后，负载下运行变慢也仍算最近写入，不再被移动。 | [`3eca489e`](https://github.com/yinwu01/magpie/commit/3eca489e3404cda9965b3ed8261139a522ab5a30) sessions tests: a hot Codex rollout stays recent under load (#8715)<br>分支 `fix/8715-hot-rollout-stamp` | 测试 |
 | [#8714](https://github.com/yetone/magpie/issues/8714) | 网关测试的 within 改为等到状态成立，不再设 5 秒上限，负载高时 TestKeyConcurrencyChatPage 不再误报超时。状态一直不成立时由运行的 -timeout 终止，和 fe1f55ef3 的取舍相同。 | [`52e5c27d`](https://github.com/yinwu01/magpie/commit/52e5c27db91453b7816ad90ebbe63fdc86d08e0d) gateway tests: within waits for the state, no five-second bar (#8714)<br>分支 `fix/8714-chat-page-wait` | 测试 |
 | [#8707](https://github.com/yetone/magpie/issues/8707) | TestClaudeHeaderReceivedDuringFailedUsage 的第二次读卡片固定落在 claudeAskFloor 之内；机器负载高、两次读卡片间隔超过 30 秒时，不再因重读 /usage 而失败。 | [`ee581dbd`](https://github.com/yinwu01/magpie/commit/ee581dbd186a5533093e81795e6ae0bbf83716cf) provider tests: the header test's second card is inside the usage floor (#8707)<br>分支 `fix/8707-header-usage-clock` | 测试 |
