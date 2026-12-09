@@ -117,13 +117,31 @@ func TestClaudeHeaderReceivedDuringFailedUsage(t *testing.T) {
 				NoteClaudeLimits("a@example.com", []ClaudeLimit{{Kind: "five_hour", Used: .7}})
 				return "", errors.New("offline")
 			})
-			for range 2 {
+			for i := range 2 {
+				if i > 0 {
+					// the second look comes inside claudeAskFloor, as
+					// this test means, however long a loaded machine
+					// took to reach it (#8707)
+					holdClaudeUsage()
+				}
 				q := card()
 				if q.Error != "" || q.AsOf != nil || len(q.Windows) != 1 || q.Windows[0].Used != 70 || runs != 1 {
 					t.Fatalf("the newer header was lost: %+v (runs=%d)", q, runs)
 				}
 			}
 		})
+	}
+}
+
+// holdClaudeUsage puts each kept reading's last try an hour ahead, so a
+// card asked for after it is inside claudeAskFloor whatever the wall
+// clock did in between; retryClaudeUsage is its opposite.
+func holdClaudeUsage() {
+	claudeUsage.Lock()
+	defer claudeUsage.Unlock()
+	for k, e := range claudeUsage.m {
+		e.tried = time.Now().Add(time.Hour)
+		claudeUsage.m[k] = e
 	}
 }
 
