@@ -20,8 +20,10 @@ import (
 // claudeSilentAt is a Claude subscription with one account whose Claude
 // Code answers a message of at most 17 images, saying how many it got,
 // and one of 18 or more with past's shell lines. Control requests (the
-// interactive mode's initialize) are acknowledged.
-func claudeSilentAt(t *testing.T, past string) {
+// interactive mode's initialize) are acknowledged. Each turn's end, after
+// its last line out (past calls ended), adds a line to the file it
+// returns.
+func claudeSilentAt(t *testing.T, past string) (ends string) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("a shell script stands in for Claude Code")
@@ -45,8 +47,10 @@ func claudeSilentAt(t *testing.T, past string) {
 		{"agent": "claude", "user": "me@example.com", "plan": "max", "on": true, "seen": time.Now(), "auth": oauth},
 	}), 0o600)
 	dir := t.TempDir()
+	ends = filepath.Join(t.TempDir(), "ends")
 	script := `#!/bin/sh
 if [ "$1" = auth ]; then echo '{"loggedIn":true,"authMethod":"oauth_token","apiProvider":"firstParty"}'; exit 0; fi
+ended() { echo >> '` + ends + `'; }
 while read -r line; do
   case $line in *'"type":"control_request"'*)
     id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
@@ -60,6 +64,7 @@ while read -r line; do
     echo '{"type":"stream_event","event":{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":4}}}'
     echo '{"type":"stream_event","event":{"type":"message_stop"}}'
     echo '{"type":"result","subtype":"success","is_error":false,"result":""}'
+    ended
   else
 ` + past + `  fi
 done
@@ -69,6 +74,7 @@ done
 	provider.ForgetAccounts()
 	t.Cleanup(provider.ForgetAccounts)
 	runsEndWithTest(t, dir)
+	return ends
 }
 
 // The reporter's request, in each protocol: n copies of a small PNG, as
@@ -110,13 +116,16 @@ func TestClaudeSilentTurnFails(t *testing.T) {
 	pasts := []struct{ name, lines, why string }{
 		// its result says it succeeded, with no message before it
 		{"result", `    echo '{"type":"result","subtype":"success","is_error":false,"result":""}'
+    ended
 `, "ended the turn without an answer"},
 		// only words of its own, a message no model wrote
 		{"synthetic", `    echo '{"type":"assistant","message":{"id":"s1","model":"<synthetic>","role":"assistant","content":[{"type":"text","text":"No response requested."}]}}'
     echo '{"type":"result","subtype":"success","is_error":false,"result":"No response requested."}'
+    ended
 `, "No response requested."},
 		// it exits, saying why on its stderr only
 		{"exit", `    echo 'claude-tui: Claude Code did not take the message' >&2
+    ended
     exit 1
 `, "did not take the message"},
 	}
@@ -126,7 +135,7 @@ func TestClaudeSilentTurnFails(t *testing.T) {
 			for _, path := range asks {
 				for _, stream := range []bool{false, true} {
 					t.Run(fmt.Sprintf("tui=%v/%s%s/stream=%v", tui, past.name, path, stream), func(t *testing.T) {
-						claudeSilentAt(t, past.lines)
+						ends := claudeSilentAt(t, past.lines)
 						if tui {
 							claudeTUIRuns = true
 							t.Cleanup(func() { claudeTUIRuns = false })
@@ -137,7 +146,11 @@ func TestClaudeSilentTurnFails(t *testing.T) {
 						}
 						s := New()
 						t.Cleanup(s.subscription.abortAll)
-						send := func(n int) (int, string) {
+						// send asks with n images, as Claude Code's turn-th
+						// turn. Its reply is late only once Claude Code has
+						// ended that turn: until then a loaded machine is
+						// still starting or running it, which is no hang.
+						send := func(n, turn int) (int, string) {
 							type answer struct {
 								code int
 								body string
@@ -147,19 +160,27 @@ func TestClaudeSilentTurnFails(t *testing.T) {
 								code, body := sendTo(s, path, manyImages(path, n, stream))
 								done <- answer{code, body}
 							}()
-							select {
-							case a := <-done:
-								return a.code, a.body
-							case <-time.After(20 * time.Second):
-								t.Fatalf("%d images: the reply waited on a turn that had ended", n)
+							look := time.NewTicker(20 * time.Millisecond)
+							defer look.Stop()
+							var late <-chan time.Time
+							for {
+								select {
+								case a := <-done:
+									return a.code, a.body
+								case <-look.C:
+									if b, _ := os.ReadFile(ends); late == nil && strings.Count(string(b), "\n") >= turn {
+										late = time.After(20 * time.Second)
+									}
+								case <-late:
+									t.Fatalf("%d images: the reply waited on a turn that had ended", n)
+								}
 							}
-							return 0, ""
 						}
 						// 17 reach Claude Code, all of them, and are answered
-						if code, body := send(17); code != 200 || !strings.Contains(body, "saw 17 frames") {
+						if code, body := send(17, 1); code != 200 || !strings.Contains(body, "saw 17 frames") {
 							t.Fatalf("17 images: status %d: %s", code, body)
 						}
-						code, body := send(18)
+						code, body := send(18, 2)
 						if stream && code == http.StatusOK {
 							assertSilentTurnStreamError(t, body, past.why)
 						} else if code != http.StatusBadGateway || !strings.Contains(body, past.why) {
