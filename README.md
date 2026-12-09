@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（56 个）
+## 这一轮的新提交（58 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -12,6 +12,7 @@
 | [#9534](https://github.com/yetone/magpie/issues/9534) | 插件账号靠积分续用时，一分钟的 credits 休息结束后再次因额度被拒，现在休息到拒绝给出的时间或已用尽窗口重置为止（点名模型时只休息该模型），期间不再立即重问；Codex 仍是一分钟。 | [`0aa8e4f3`](https://github.com/yinwu01/magpie/commit/0aa8e4f385ce6a97b3d550d4ca06292837f8249e) gateway: a plugin account on credits refused again rests till its window (#9534) | 代码 |
 | [#9464](https://github.com/yetone/magpie/issues/9464) | 原样转发的流内限流或 5xx 错误，最后一次尝试和用量记录都按其状态记账（429 rate），不再记成 200；只从文字读出的 4xx 不采用，账号照旧休息。 | [`5ff2e4bb`](https://github.com/yinwu01/magpie/commit/5ff2e4bbafe3a509a86292d3a1063d2eed5df588) gateway: a relayed rate limit books 429 on its last try (#9464) | 代码 |
 | [#9390](https://github.com/yetone/magpie/issues/9390) | WorkBuddy 账号切换在任何 umask 下都保留应用文件原有的权限（umask 077 下仍为 0644）。 | [`b427a458`](https://github.com/yinwu01/magpie/commit/b427a458e9166aae9a73e247adf8a9552efe541c) provider: a WorkBuddy switch keeps the app's file mode under any umask (#9390) | 代码 |
+| [#9385](https://github.com/yetone/magpie/issues/9385) | 路由分组页在 WebKit 下点智能创建后，页面会滚到顶部，不再因滚动锚定停在半途。 | [`4243b1e6`](https://github.com/yinwu01/magpie/commit/4243b1e63f12807fc1157ad84d26b60bf8e24442) routing groups: Smart create scrolls to the top in WebKit (#9385) | 代码 |
 | [#9333](https://github.com/yetone/magpie/issues/9333) | Codex 单账号转发在一轮重试用完仍过载后，按 restOverload 的梯度让该账号的这个模型休息，休息期间的后续轮次直接返回上游给的过载状态（529，或写明 overloaded 的 503）并带 Retry-After（有 fallback 时转给 fallback），不再请求上游。 | [`e0721618`](https://github.com/yinwu01/magpie/commit/e0721618ccece72737537158fc071b81243bb019) gateway: an overloaded model rests on Codex's one account between turns (#9333) | 代码 |
 | [#9325](https://github.com/yetone/magpie/issues/9325) | Codex 登录工作区的 x-openai-account-routing-override 不再随请求发给号池账号；以其他账号签名转发的 compaction 也不再带 luna-reserve、turn-state 和这个头，Codex 自己的登录仍带上它们。 | [`cac17eb0`](https://github.com/yinwu01/magpie/commit/cac17eb0f496a14d7b56ed8c7d41a78b67286893) gateway: x-openai-account-routing-override stays off pool accounts (#9325) | 代码 |
 | [#8141](https://github.com/yetone/magpie/issues/8141) | 已用尽档里，未到 100% 的账号排在 100% 且花赠额（credits）的账号之前，后者仍排在 100% 且无 credits 的账号之前。 | [`6db7d548`](https://github.com/yinwu01/magpie/commit/6db7d548efcc126f00486834d82bb00367416b5f) routing: an account at 98-99% goes before one spending credits (#8141) | 代码 |
@@ -60,6 +61,7 @@
 | [#7808](https://github.com/yetone/magpie/issues/7808) | ux-safety 在未改动的服务商编辑器上点“关闭”，改动后才点“取消”，两个子测试不再超时。 | [`fac10d44`](https://github.com/yinwu01/magpie/commit/fac10d446dd319236b9a8ab66667c46437f52454) gui tests: ux-safety closes an untouched provider editor with Close (#7808) | 测试 |
 | [#7378](https://github.com/yetone/magpie/issues/7378) | fast-pick 和 fast-ultra 的记录器不再把窗口的 /api/update/using 计入点击的请求，两个文件在两个引擎下全部通过。 | [`d8b780d7`](https://github.com/yinwu01/magpie/commit/d8b780d7dc78c2bc0ed50501ccb4e2d05b4d656b) gui tests: fast-pick and fast-ultra count no update/using post (#7378, #6201) | 测试 |
 | [#7016](https://github.com/yetone/magpie/issues/7016) | routing-rows-fit 按卡片现在的写法（服务商和模型之间用空格）检查成员行，两种引擎五种语言都通过。 | [`739690b5`](https://github.com/yinwu01/magpie/commit/739690b5a5d9fcc5dabc8d9f62f96633d69e22e5) gui tests: routing-rows-fit reads the member line the card draws (#7016) | 测试 |
+| [#6666](https://github.com/yetone/magpie/issues/6666) | saved-signedout-remove 测试不再把窗口自己发的 /api/update/using 记为页面的 POST，两个引擎、中英文都通过。 | [`919fe5b2`](https://github.com/yinwu01/magpie/commit/919fe5b2f179fa6e296a1bb24c3cfda7cd454fc7) gui tests: saved-signedout-remove leaves update/using out of its posts (#6666) | 测试 |
 | [#5263](https://github.com/yetone/magpie/issues/5263) | traywindows 和 traycolumns 两个 Mac 托盘图片测试只在开启 cgo 时编译，darwin 交叉 vet 不再报 trayImagePNG 未定义。 | [`a0431288`](https://github.com/yinwu01/magpie/commit/a0431288f26a5f88903fa5eb4190d6abb16fb90d) gui: the tray image tests build only with cgo (#5263) | 测试 |
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255) | 测试 |
 | [#5248](https://github.com/yetone/magpie/issues/5248) | claudetui 的测试经 testenv 在独立的临时 HOME 中运行，不再读写运行者自己的 HOME 和 XDG 目录。 | [`a4fe3088`](https://github.com/yinwu01/magpie/commit/a4fe3088907bd06fe08cf76a7cf09f33319775ca) claudetui tests: they run in a home of their own, not the user's (#5248) | 测试 |
