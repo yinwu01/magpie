@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（26 个）
+## 这一轮的新提交（27 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -15,6 +15,7 @@
 | [#9623](https://github.com/yetone/magpie/issues/9623) | twoAccountPlugin 先在测试 HOME 写入空 catalog，它启动的插件 host 不再后台同步 models.dev，probeRows 改 http.DefaultClient.Transport 时不再有数据竞争。 | [`64f34858`](https://github.com/yinwu01/magpie/commit/64f34858afa4e1ced7ef4277cafb358c64b0fd98) provider tests: twoAccountPlugin's hosts sync no catalog under probeRows (#9623) | 测试 |
 | [#9600](https://github.com/yetone/magpie/issues/9600) | agyUsage 用 atomic 计数读取次数，TestAgyLoopSwitchesOnAcpQuotaRefusal 在 -race 下不再报数据竞争。 | [`c8dcb09d`](https://github.com/yinwu01/magpie/commit/c8dcb09dd9c38d768e31e2937f9b21c429959f03) provider tests: agyUsage counts its reads atomically (#9600) | 测试 |
 | [#9578](https://github.com/yetone/magpie/issues/9578) | plugin-key-hint 比对插件图标解析后的地址，src 为相对路径（#8015）时在两个引擎里通过。 | [`5308a7d9`](https://github.com/yinwu01/magpie/commit/5308a7d9121d521f7e2ec7835f95c6b67b68a13b) gui tests: plugin-key-hint reads the picture's resolved address (#9578) | 测试 |
+| [#9549](https://github.com/yetone/magpie/issues/9549) | routing-group-members-rest 的顺序检查不再把 bar 下方的 Tokens 行当成成员行，Chromium 恢复全绿。 | [`0962ebce`](https://github.com/yinwu01/magpie/commit/0962ebceead661f4c5a36cbfd799deb5bcf838d1) gui tests: members-rest's order check leaves the Tokens row out (#9549) | 测试 |
 | [#9511](https://github.com/yetone/magpie/issues/9511) | plugin-registry-icon 测试改用 reader.cjs 的 recordNavigationErrors，WebKit 在第二次 goto 时被截断的 translate 读取不再算页面错误。 | [`bf5125b0`](https://github.com/yinwu01/magpie/commit/bf5125b0146439bc9588c075217fc4409ae126da) gui tests: plugin-registry-icon lets off WebKit's cut-off reads (#9511) | 测试 |
 | [#9493](https://github.com/yetone/magpie/issues/9493) | form-align 的页面和 Connect 页都改用 recordNavigationErrors，WebKit 下导航截断的 /api 读取不再记为页面错误。 | [`511978fb`](https://github.com/yinwu01/magpie/commit/511978fb50f1822107eac926a56bb4c019210f2b) gui tests: form-align lets WebKit cut off reads on navigation (#9493) | 测试 |
 | [#9491](https://github.com/yetone/magpie/issues/9491) | phone-web 的手机标签检查现在读页面标签 #nav > button[data-view]，不再读到分组标题的折叠按钮。 | [`3b59050f`](https://github.com/yinwu01/magpie/commit/3b59050fe6a3d8c2ac433e4a32c00fa5f3fd48f2) gui tests: phone-web's tab check reads a page's tab, not a fold (#9491) | 测试 |
