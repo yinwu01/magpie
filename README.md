@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（67 个）
+## 这一轮的新提交（68 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -25,6 +25,7 @@
 | [#5995](https://github.com/yetone/magpie/issues/5995) | memory 的 gitRoot 改用 provider.GitAt：空的 .git 文件夹不再算作仓库，上层有空 .git 的文件夹不再都归到同一个项目。 | [`f5924a52`](https://github.com/yinwu01/magpie/commit/f5924a520085315032981ebcf7c438db0bd88914) memory: a .git is a repository only when git takes it for one (#5995) | 代码 |
 | [#5652](https://github.com/yetone/magpie/issues/5652) | MCP 服务器在退出前写出的最后一条回复，检查、hub 和 Codex 的运行现在都能读到，不再报成“已退出”。 | [`ddffda34`](https://github.com/yinwu01/magpie/commit/ddffda34b5b31893143e91b59afe8bd12986775a) library: an MCP server's reply written as it exits is read (#5652) | 代码 |
 | [#5643](https://github.com/yetone/magpie/issues/5643) | 中转站列出的带横线日期快照 id（gpt-6.1-sol-2026-09-29）在目录查询中取得基础模型的上下文窗口、输出上限、推理档位和发布日期，名称和价格不借用。 | [`a095c97c`](https://github.com/yinwu01/magpie/commit/a095c97c88587468cf133f31e529fb7678f4c989) catalog: a dashed-date snapshot id has its model's window (#5643) | 代码 |
+| [#9625](https://github.com/yetone/magpie/issues/9625) | gateway-key-quotas 测试在一次 page.evaluate 里读徽标的透明度和位置，列表重绘不再让读数变空。 | [`7b415d11`](https://github.com/yinwu01/magpie/commit/7b415d11286e24a82e45d8ed1b6252fb31888dc5) gui tests: gateway-key-quotas reads a badge's layout in one step (#9625) | 测试 |
 | [#9623](https://github.com/yetone/magpie/issues/9623) | twoAccountPlugin 先在测试 HOME 写入空 catalog，它启动的插件 host 不再后台同步 models.dev，probeRows 改 http.DefaultClient.Transport 时不再有数据竞争。 | [`64f34858`](https://github.com/yinwu01/magpie/commit/64f34858afa4e1ced7ef4277cafb358c64b0fd98) provider tests: twoAccountPlugin's hosts sync no catalog under probeRows (#9623) | 测试 |
 | [#9600](https://github.com/yetone/magpie/issues/9600) | agyUsage 用 atomic 计数读取次数，TestAgyLoopSwitchesOnAcpQuotaRefusal 在 -race 下不再报数据竞争。 | [`c8dcb09d`](https://github.com/yinwu01/magpie/commit/c8dcb09dd9c38d768e31e2937f9b21c429959f03) provider tests: agyUsage counts its reads atomically (#9600) | 测试 |
 | [#9578](https://github.com/yetone/magpie/issues/9578) | plugin-key-hint 比对插件图标解析后的地址，src 为相对路径（#8015）时在两个引擎里通过。 | [`5308a7d9`](https://github.com/yinwu01/magpie/commit/5308a7d9121d521f7e2ec7835f95c6b67b68a13b) gui tests: plugin-key-hint reads the picture's resolved address (#9578) | 测试 |
