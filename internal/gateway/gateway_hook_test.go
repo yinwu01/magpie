@@ -71,6 +71,7 @@ export async function onResponse(body,ctx){await fetch(ctx.options.url,{method:"
 		t.Fatal(err)
 	}
 	gw := httptest.NewServer(lanGuard(New().Handler()))
+	hooksLoaded(t)
 	defer func() {
 		close(generated)
 		gw.CloseClientConnections()
@@ -178,11 +179,14 @@ export async function onRequest(body,ctx) {
 	if _, err := plugin.Add(t.Context(), abs); err != nil {
 		t.Fatal(err)
 	}
-	if err := plugin.SetOptions(abs, map[string]any{"serverUrl": contextService.URL, "authorization": "Bearer context-test"}); err != nil {
+	// the hook asks a service before it answers: room over the one-second
+	// default, which a slow fetch on a busy machine can pass
+	if err := plugin.SetOptions(abs, map[string]any{"serverUrl": contextService.URL, "authorization": "Bearer context-test", "gatewayTimeoutMs": 10000}); err != nil {
 		t.Fatal(err)
 	}
 	gw := httptest.NewServer(lanGuard(New().Handler()))
 	defer gw.Close()
+	hooksLoaded(t)
 	send := func(path, body, session string) []byte {
 		t.Helper()
 		req, err := http.NewRequestWithContext(t.Context(), "POST", gw.URL+path, strings.NewReader(body))
@@ -252,6 +256,25 @@ export async function onRequest(body,ctx) {
 	case q := <-queries:
 		t.Fatalf("disabled plugin queried context service: %+v", q)
 	default:
+	}
+}
+
+// hooksLoaded starts the plugin host and waits until it has loaded the
+// hooks. A request bounds the host's start (gatewayStart) and the hooks'
+// RPC (gatewayWait) and goes on without the hooks past them, so a test
+// that asserts a hook's effect starts the host first: a start on a busy
+// machine took the first request past both and the hook never ran
+// (#8720).
+func hooksLoaded(t *testing.T) {
+	t.Helper()
+	loaded, err := plugin.Plugins(t.Context())
+	if err != nil {
+		t.Fatalf("plugin host: %v", err)
+	}
+	for _, l := range loaded {
+		if l.Error != "" {
+			t.Fatalf("%s didn't load: %s", l.Spec, l.Error)
+		}
 	}
 }
 
@@ -343,6 +366,7 @@ export async function onResponse(reply,ctx){await fetch(ctx.options.url,{method:
 	if err := plugin.SetOptions(abs, map[string]any{"url": observer.URL}); err != nil {
 		t.Fatal(err)
 	}
+	hooksLoaded(t)
 	for _, tc := range []struct{ name, peer, header, key, trust, want string }{
 		{"local", "127.0.0.1:1234", "", "", "0", "local"},
 		{"ipv6", "[::1]:1234", "", "", "0", "local"},
@@ -462,6 +486,7 @@ export async function onResponse(reply,ctx){await fetch(ctx.options.url,{method:
 	}
 	gw := httptest.NewServer(New().Handler())
 	defer gw.Close()
+	hooksLoaded(t)
 	ctx, hangUp := context.WithCancel(t.Context())
 	defer hangUp()
 	req, _ := http.NewRequestWithContext(ctx, "POST", gw.URL+CodexPath+"/responses", strings.NewReader(`{"model":"gpt-5.5","stream":true,"input":"ping"}`))
@@ -529,12 +554,15 @@ func TestGatewayHookSeesOptionsSavedFromItsPage(t *testing.T) {
 		json.Unmarshal(b, &got)
 		return got["tag"]
 	}
+	hooksLoaded(t)
 	if got := tag(); got != "first" {
 		t.Fatalf("tag=%v before the page saved, want first", got)
 	}
 	if err := plugin.SetPageOptions(dir, map[string]any{"tag": "second"}); err != nil {
 		t.Fatal(err)
 	}
+	// the save has the host started again; wait for it as for the first
+	hooksLoaded(t)
 	if got := tag(); got != "second" {
 		t.Fatalf("tag=%v after the page saved, want second", got)
 	}
@@ -606,6 +634,7 @@ export async function onResponse(body,ctx){await fetch(ctx.options.url,{method:"
 	}
 	gw := httptest.NewServer(lanGuard(New().Handler()))
 	defer gw.Close()
+	hooksLoaded(t)
 	ask := func(h map[string]string) string {
 		t.Helper()
 		req, _ := http.NewRequestWithContext(t.Context(), "POST", gw.URL+"/v1/chat/completions", strings.NewReader(`{"model":"fake/m1","messages":[{"role":"user","content":"question"}]}`))
@@ -697,6 +726,7 @@ export async function onResponse(body,ctx){await fetch(ctx.options.url,{method:"
 	}
 	gw := httptest.NewServer(lanGuard(New().Handler()))
 	defer gw.Close()
+	hooksLoaded(t)
 	ask := func(h map[string]string) string {
 		t.Helper()
 		req, _ := http.NewRequestWithContext(t.Context(), "POST", gw.URL+"/v1/chat/completions", strings.NewReader(`{"model":"fake/m1","messages":[{"role":"user","content":"question"}]}`))
