@@ -3,10 +3,11 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（12 个）
+## 这一轮的新提交（13 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
+| [#9606](https://github.com/yetone/magpie/issues/9606) | 只有钱包窗口的卡片在菜单栏显示余额，不再显示“0% used”；套餐卡旁的钱包也不再多出一个 0%；卡片自身余额下保留钱包行。 | [`6b954c80`](https://github.com/yinwu01/magpie/commit/6b954c80b3ffbf8d8cd0725ce933e54061cd9166) tray: a wallet-only card says its balance, not 0% used (#9606) | 代码 |
 | [#9605](https://github.com/yetone/magpie/issues/9605) | TUI 的钱包窗口（只有余额、没有占比）显示余额文字，不再画成 0% 进度条。 | [`cd84742c`](https://github.com/yinwu01/magpie/commit/cd84742cf78e0ced2f153a207862f86bbdc93e3d) tui: a wallet window says its balance, not a 0% meter (#9605) | 代码 |
 | [#9390](https://github.com/yetone/magpie/issues/9390) | WorkBuddy 账号切换在任何 umask 下都保留应用文件原有的权限（umask 077 下仍为 0644）。 | [`b427a458`](https://github.com/yinwu01/magpie/commit/b427a458e9166aae9a73e247adf8a9552efe541c) provider: a WorkBuddy switch keeps the app's file mode under any umask (#9390) | 代码 |
 | [#8141](https://github.com/yetone/magpie/issues/8141) | 已用尽档里，未到 100% 的账号排在 100% 且花赠额（credits）的账号之前，后者仍排在 100% 且无 credits 的账号之前。 | [`6db7d548`](https://github.com/yinwu01/magpie/commit/6db7d548efcc126f00486834d82bb00367416b5f) routing: an account at 98-99% goes before one spending credits (#8141) | 代码 |
@@ -43,7 +44,7 @@
 单个提交：每个提交在自己的分支上（表里的链接页面顶部有分支名），例如
 
 ```
-git fetch https://github.com/yinwu01/magpie fix/9605-tui-wallet-cell && git cherry-pick FETCH_HEAD
+git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
 ```
 
 生成时 `origin/main` 在 `b4cc284124`，表里每个提交都核对过确实在 fork 的对应分支顶端。
