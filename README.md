@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（58 个）
+## 这一轮的新提交（60 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -39,6 +39,7 @@
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292) | 测试 |
 | [#9291](https://github.com/yetone/magpie/issues/9291) | routing-slide-no-layout 按行在该帧的布局位置加自身动画剩余位移核对连线终点（Chromium 另核对行的盒子），WebKit 帧内时钟前移不再让它变红。 | [`b605817c`](https://github.com/yinwu01/magpie/commit/b605817c96b5ff78603ac373d55098775e619481) gui tests: routing slide wires measured at the frame's own time (#9291) | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
+| [#9271](https://github.com/yetone/magpie/issues/9271) | market-used 测试现在等真正的 MCP 市场列表出现，不再把加载中的六张占位卡当成列表读取。 | [`ff952862`](https://github.com/yinwu01/magpie/commit/ff952862b7ce8b1934d811556ab3177574495ad4) gui tests: market-used waits for the list, not its placeholders (#9271) | 测试 |
 | [#9242](https://github.com/yetone/magpie/issues/9242) | routing-fold-binding-window 改用 reader.cjs 的 recordNavigationErrors，WebKit 在页面跳转时被拒的 /api/groups/saved 读取不再算作页面错误。 | [`43c3b79e`](https://github.com/yinwu01/magpie/commit/43c3b79ecc25cd59ef993681a932dd4316f1c112) gui tests: routing-fold-binding-window lets off WebKit's cut-off read (#9242) | 测试 |
 | [#9240](https://github.com/yetone/magpie/issues/9240) | routing-bar-shortest 改用 recordNavigationErrors 记录页面错误，WebKit 导航时中断的 /api/groups/saved 读取不再算作页面错误。 | [`865db575`](https://github.com/yinwu01/magpie/commit/865db5755b49d97ecc12d05d6986c9d540096c51) gui tests: routing-bar-shortest lets off WebKit's cut-off reads (#9240) | 测试 |
 | [#9217](https://github.com/yetone/magpie/issues/9217) | 托盘面板改选 Manual 组模型的测试里，假后端对 saved.js 的 /api/groups/saved 读取返回空结果，不再记为错误请求。 | [`e5e11a40`](https://github.com/yinwu01/magpie/commit/e5e11a404ab1d99a77974a6ebdb999ccee9bb512) gui tests: panel-routing-pick answers the panel's saved read (#9217) | 测试 |
@@ -65,6 +66,7 @@
 | [#5263](https://github.com/yetone/magpie/issues/5263) | traywindows 和 traycolumns 两个 Mac 托盘图片测试只在开启 cgo 时编译，darwin 交叉 vet 不再报 trayImagePNG 未定义。 | [`a0431288`](https://github.com/yinwu01/magpie/commit/a0431288f26a5f88903fa5eb4190d6abb16fb90d) gui: the tray image tests build only with cgo (#5263) | 测试 |
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255) | 测试 |
 | [#5248](https://github.com/yetone/magpie/issues/5248) | claudetui 的测试经 testenv 在独立的临时 HOME 中运行，不再读写运行者自己的 HOME 和 XDG 目录。 | [`a4fe3088`](https://github.com/yinwu01/magpie/commit/a4fe3088907bd06fe08cf76a7cf09f33319775ca) claudetui tests: they run in a home of their own, not the user's (#5248) | 测试 |
+| [#5244](https://github.com/yetone/magpie/issues/5244) | stats_answer_test 的两个分配上限改为取五轮中的最小值，其他 goroutine 的一次突发分配不再让它们变红。 | [`df44ada0`](https://github.com/yinwu01/magpie/commit/df44ada07b1b11c1d4983ca6ab38ae3af67f73dc) gui tests: the stats answer's allocation bounds take the least of five rounds (#5244) | 测试 |
 
 ## 之前贴在 issue 里、还没合的提交（14 个）
 
