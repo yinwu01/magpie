@@ -176,7 +176,7 @@ func TestAgyLoopSwitchesOnAcpQuotaRefusal(t *testing.T) {
 		t.Fatal(err)
 	}
 	soon := time.Now().Add(time.Hour)
-	asked := agyUsage(t, map[string]SubscriptionQuota{
+	reads := agyUsage(t, map[string]SubscriptionQuota{
 		"a@x.com": {Windows: []QuotaWindow{agyPoolWindow("Gemini Models", 10, soon)}},
 		"b@x.com": {Windows: []QuotaWindow{agyPoolWindow("Gemini Models", 0, soon)}},
 	})
@@ -190,7 +190,7 @@ func TestAgyLoopSwitchesOnAcpQuotaRefusal(t *testing.T) {
 	go func() { defer close(done); KeepAgyOnAnAccountWithRoom(ctx) }()
 	t.Cleanup(func() { cancel(); <-done })
 	// the first full look, with room: no switch
-	for deadline := time.Now().Add(10 * time.Second); len(*asked) == 0; {
+	for deadline := time.Now().Add(10 * time.Second); reads() == 0; {
 		if time.Now().After(deadline) {
 			t.Fatal("the loop made no first look")
 		}
