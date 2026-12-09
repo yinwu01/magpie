@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/yetone/magpie/internal/catalog"
 	"github.com/yetone/magpie/internal/plugin"
 	"github.com/yetone/magpie/internal/testenv"
 )
@@ -31,6 +33,18 @@ func twoAccountPlugin(t *testing.T, ctx context.Context, first map[string]any) (
 	t.Helper()
 	bun := testenv.Bun(t)
 	claudeHome(t)
+	// a catalog in the test's HOME: with none, each host this starts
+	// syncs one from models.dev in its own goroutine, which a test never
+	// asks, and which reads http.DefaultClient.Transport while probeRows
+	// sets it (#9623)
+	catalog.Reset()
+	t.Cleanup(catalog.Reset)
+	if err := os.MkdirAll(filepath.Dir(catalog.CachePath()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(catalog.CachePath(), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("MAGPIE_BUN", bun)
 	t.Setenv("FAKE_GROK", "1")
 	t.Cleanup(plugin.Settle)
