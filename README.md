@@ -6,7 +6,7 @@
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉；如果改成一个提交全部替换，这 13 个可以不取。
 
-## 这一轮的新提交（87 个）
+## 这一轮的新提交（88 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -53,6 +53,7 @@
 | [#9405](https://github.com/yetone/magpie/issues/9405) | provider-groups-drag 在每次滚轮滚动后等视图静止 5 帧再量行的位置，WebKit 下不再因滚动未停而拖偏手柄。只覆盖报告里 Linux WebKit 的失败；issue 里引的 macOS Chromium 那一处没有复现，这个提交没有改那一步。 | [`180bdd90`](https://github.com/yinwu01/magpie/commit/180bdd9052f66cf2806576ecaf624f93cafe1d38) gui tests: provider-groups-drag waits out the wheel's glide (#9405)<br>分支 `fix/9405-group-drag-webkit` | 测试 |
 | [#9392](https://github.com/yetone/magpie/issues/9392) | getting-started 改用 reader.cjs 的 recordNavigationErrors，WebKit 里被导航中断的 /api/groups/saved 读取不再算作页面错误。 | [`8eeebff1`](https://github.com/yinwu01/magpie/commit/8eeebff11099342231f2f77e0b8bc84d07bb4dc6) gui tests: getting-started lets off WebKit's cut-off /api reads at navigation (#9392)<br>分支 `fix/9392-getting-started-errors` | 测试 |
 | [#9380](https://github.com/yetone/magpie/issues/9380) | group-null-members 的两个测试改用 reader.cjs 的 recordNavigationErrors，WebKit 里被重新加载中断的 /api 读取不再算作页面错误。 | [`8b49ee64`](https://github.com/yinwu01/magpie/commit/8b49ee64ff844cda611a524d54f6d6752a50b1c1) gui tests: group-null-members lets off WebKit reads its reload cuts off (#9380)<br>分支 `fix/9380-null-members-cutoff` | 测试 |
+| [#9378](https://github.com/yetone/magpie/issues/9378) | 分组成员行拖动测试等滚轮滚动到达目标位置后再读取页面位置，不再依赖固定 200ms 等待。 | [`11736274`](https://github.com/yinwu01/magpie/commit/11736274a3451b23bc526f2859408278bc51cd0e) gui tests: group row drag reads the page once the wheel's scroll lands (#9378)<br>分支 `fix/9378-row-drag-scroll` | 测试 |
 | [#9327](https://github.com/yetone/magpie/issues/9327) | library-commands-import 先把第 5 行滚进列表可见区再点它的勾选框；原来在 Chromium ja 420 下会点到列表下方的说明行。 | [`971da574`](https://github.com/yinwu01/magpie/commit/971da5746c0be6ccc5396e5c66a0c0fc5767afdc) gui tests: library-commands-import scrolls row 4 into view to press it (#9327)<br>分支 `fix/9327-import-row-press` | 测试 |
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292)<br>分支 `fix/9292-rule-step-wait` | 测试 |
 | [#9291](https://github.com/yetone/magpie/issues/9291) | routing-slide-no-layout 按行在该帧的布局位置加自身动画剩余位移核对连线终点（Chromium 另核对行的盒子），WebKit 帧内时钟前移时测试不再失败。 | [`b605817c`](https://github.com/yinwu01/magpie/commit/b605817c96b5ff78603ac373d55098775e619481) gui tests: routing slide wires measured at the frame's own time (#9291)<br>分支 `fix/9291-wire-slide-time` | 测试 |
