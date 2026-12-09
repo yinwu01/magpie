@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（47 个）
+## 这一轮的新提交（48 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -28,6 +28,7 @@
 | [#9486](https://github.com/yetone/magpie/issues/9486) | zenKeyServer 在开始和结束时清空进程级的 rest，前面测试留下的 Go 429 rest 不再让后面的 Zen free 测试收到 429。 | [`35bb0cca`](https://github.com/yinwu01/magpie/commit/35bb0ccabd74dd96c25003172b9127d19f960db8) gateway tests: zenKeyServer leaves no Go rest behind (#9486) | 测试 |
 | [#9475](https://github.com/yetone/magpie/issues/9475) | TestGatewaySignInHookAfterSlowStart 的模块改为等测试在 6 秒后打开的门文件，Bun 启动慢时与这段等待重叠，不再超出启动的 11 秒。 | [`203af32b`](https://github.com/yinwu01/magpie/commit/203af32bc45fcb416262b2b610b2b46a83ed6c0f) plugin tests: a slow Bun start overlaps the sign-in test's start hold (#9475) | 测试 |
 | [#9470](https://github.com/yetone/magpie/issues/9470) | #2718 的两个 rest 测试的 waitUsed 现在等自己的用量读数回来（ReadUsageNow），不再拿前面测试留下的 100% 当作读数。 | [`8bdf847e`](https://github.com/yinwu01/magpie/commit/8bdf847e9cf00c50ca855909c4f8ad597f1d72e8) gateway tests: the #2718 rest tests wait for their own reading (#9470) | 测试 |
+| [#9407](https://github.com/yetone/magpie/issues/9407) | connect-model-pick 改用 reader.cjs 的 recordNavigationErrors，WebKit 对被导航切断的 /api 读取报的 access control 页面错误不再让测试失败。 | [`35e97da8`](https://github.com/yinwu01/magpie/commit/35e97da874c1e323b330a7cb2911209fe8cbcd81) gui tests: connect-model-pick lets off WebKit's cut-off reads (#9407) | 测试 |
 | [#9380](https://github.com/yetone/magpie/issues/9380) | group-null-members 的两个测试改用 recordNavigationErrors，WebKit 在重新加载时被截断的 /api 读取不再让测试变红。 | [`8b49ee64`](https://github.com/yinwu01/magpie/commit/8b49ee64ff844cda611a524d54f6d6752a50b1c1) gui tests: group-null-members lets off WebKit reads its reload cuts off (#9380) | 测试 |
 | [#9327](https://github.com/yetone/magpie/issues/9327) | library-commands-import 在 Chromium ja 420 下先把第 5 行滚进列表可见区再点它的勾选框，不再点到列表下方的说明行。 | [`971da574`](https://github.com/yinwu01/magpie/commit/971da5746c0be6ccc5396e5c66a0c0fc5767afdc) gui tests: library-commands-import scrolls row 4 into view to press it (#9327) | 测试 |
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292) | 测试 |
@@ -55,7 +56,7 @@
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255) | 测试 |
 | [#5248](https://github.com/yetone/magpie/issues/5248) | claudetui 的测试经 testenv 在独立的临时 HOME 中运行，不再读写运行者自己的 HOME 和 XDG 目录。 | [`a4fe3088`](https://github.com/yinwu01/magpie/commit/a4fe3088907bd06fe08cf76a7cf09f33319775ca) claudetui tests: they run in a home of their own, not the user's (#5248) | 测试 |
 
-## 之前贴在 issue 里、还没合的提交（15 个）
+## 之前贴在 issue 里、还没合的提交（14 个）
 
 这些 issue 都还开着。提交没有改动过，今天在 `origin/main` 上重新套用并重跑了各自的测试，都通过。
 
@@ -66,7 +67,6 @@
 | [#9346](https://github.com/yetone/magpie/issues/9346) | Claude 工作目录相关测试按行读取 pwd 写出的目录，临时目录路径含空格时不再被拆成多个词而失败。 | [`8eb7a6d0`](https://github.com/yinwu01/magpie/commit/8eb7a6d04096abdc67f97e86bf2d7e75cb1a3201) gateway tests: a Claude work folder path with spaces is read whole (#9346) | 2026-12-07 |
 | [#9201](https://github.com/yetone/magpie/issues/9201) | 在今天的 main 上，routing.css 里四处固定字重改为跟随所选字体的 calc 写法后，font-weight-follows 两个引擎都通过。 | [`8ca1a12b`](https://github.com/yinwu01/magpie/commit/8ca1a12b638bdd0b0d13db905df617603a440882) routing: the coin's sign and a group's history take the chosen font's weight (#9201) | 2026-12-07 |
 | [#8680](https://github.com/yetone/magpie/issues/8680) | 此提交把测试里对副本的修改时间设在标记之后一分钟，TestOpenMausBotEditedCopyAndBadIndex 在今天的 main 上由 20 次红 10 次变为 20 次全过。 | [`ff8339c5`](https://github.com/yinwu01/magpie/commit/ff8339c5d5d2aa6d08c8d5cd835a54d77343d84a) library tests: the OpenMausBot edited-copy test dates its edit after the mark (#8680) | 2026-12-02 |
-| [#8656](https://github.com/yetone/magpie/issues/8656) | 在今天的 main 上，测试进程里先在 synctest bubble 内配对、再在外面配对时不再因 reset of synctest timer from outside bubble 崩溃，bubble 内的配对也不再让 scratch 一直保留到进程结束。 | [`88810a25`](https://github.com/yinwu01/magpie/commit/88810a256f9d65380ddc329bae5db6428bfc0ed7) usage: no pairing resets a scratch sweep armed in a bubble (#8656) | 2026-12-02 |
 | [#8245](https://github.com/yetone/magpie/issues/8245) | Agent 检测的文件系统调用最多等 3 秒，超时按"未知"处理并沿用上次结果，Library、备份、同步和保存配置不再被一个不返回的 open 卡死。 | [`abd7333e`](https://github.com/yinwu01/magpie/commit/abd7333e4fd291753e6a4a9fc2cb22c60153fc5d) agent: a detection whose open never returns answers in a few seconds (#8245) | 2026-12-02 |
 | [#8245](https://github.com/yetone/magpie/issues/8245) | 应用此提交后，JetBrains Copilot 检测在 Google 目录下只打开 AndroidStudio* 目录，不再打开 Google/Chrome，Library 页不再因该目录的 open 卡住。 | [`a9c7e136`](https://github.com/yinwu01/magpie/commit/a9c7e136e1fd3511da1ea120be3104f9ed709b1c) agent: the JetBrains Copilot detection opens no other app's folder (#8245) | 2026-11-30 |
 | [#8190](https://github.com/yetone/magpie/issues/8190) | 这个提交之后，别的 CODEX_HOME（Cindy 的 codex-home、~/.codex-work 等）的 daemon 不再算进 Codex 行的旧副本数，CODEX_HOME 是链接时本 Home 的 daemon 照常计入；Cindy 自带的 Codex 仍算 1 个。 | [`e2fcc7bf`](https://github.com/yinwu01/magpie/commit/e2fcc7bfc84e4ddf06ad52a7bc6eb42690003be5) agent: the Codex row leaves out another Codex home's daemon (#8190) | 2026-11-30 |
@@ -85,4 +85,4 @@
 git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
 ```
 
-生成时 `origin/main` 在 `4c93286905`，表里每个提交都核对过确实在 fork 的对应分支顶端。
+生成时 `origin/main` 在 `c2c450eee0`，表里每个提交都核对过确实在 fork 的对应分支顶端。
