@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（41 个）
+## 这一轮的新提交（44 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@
 | [#9325](https://github.com/yetone/magpie/issues/9325) | Codex 登录工作区的 x-openai-account-routing-override 不再随请求发给号池账号；以其他账号签名转发的 compaction 也不再带 luna-reserve、turn-state 和这个头，Codex 自己的登录仍带上它们。 | [`cac17eb0`](https://github.com/yinwu01/magpie/commit/cac17eb0f496a14d7b56ed8c7d41a78b67286893) gateway: x-openai-account-routing-override stays off pool accounts (#9325) | 代码 |
 | [#8141](https://github.com/yetone/magpie/issues/8141) | 已用尽档里，未到 100% 的账号排在 100% 且花赠额（credits）的账号之前，后者仍排在 100% 且无 credits 的账号之前。 | [`6db7d548`](https://github.com/yinwu01/magpie/commit/6db7d548efcc126f00486834d82bb00367416b5f) routing: an account at 98-99% goes before one spending credits (#8141) | 代码 |
 | [#6082](https://github.com/yetone/magpie/issues/6082) | 同一秒内重设 key 限额后，之前在途的请求不再计入新窗口；账户窗口重新读取后在途请求仍计入原窗口。 | [`b19e1f44`](https://github.com/yinwu01/magpie/commit/b19e1f4463633ef5d45b7adceeb77057d25f4ab8) budget: a limit set again within a second holds no request from before (#6082) | 代码 |
+| [#5643](https://github.com/yetone/magpie/issues/5643) | 中转站列出的带横线日期快照 id（gpt-6.1-sol-2026-09-29）在目录查询中取得基础模型的上下文窗口、输出上限、推理档位和发布日期，名称和价格不借用。 | [`a095c97c`](https://github.com/yinwu01/magpie/commit/a095c97c88587468cf133f31e529fb7678f4c989) catalog: a dashed-date snapshot id has its model's window (#5643) | 代码 |
 | [#9623](https://github.com/yetone/magpie/issues/9623) | twoAccountPlugin 先在测试 HOME 写入空 catalog，它启动的插件 host 不再后台同步 models.dev，probeRows 改 http.DefaultClient.Transport 时不再有数据竞争。 | [`64f34858`](https://github.com/yinwu01/magpie/commit/64f34858afa4e1ced7ef4277cafb358c64b0fd98) provider tests: twoAccountPlugin's hosts sync no catalog under probeRows (#9623) | 测试 |
 | [#9600](https://github.com/yetone/magpie/issues/9600) | agyUsage 用 atomic 计数读取次数，TestAgyLoopSwitchesOnAcpQuotaRefusal 在 -race 下不再报数据竞争。 | [`c8dcb09d`](https://github.com/yinwu01/magpie/commit/c8dcb09dd9c38d768e31e2937f9b21c429959f03) provider tests: agyUsage counts its reads atomically (#9600) | 测试 |
 | [#9578](https://github.com/yetone/magpie/issues/9578) | plugin-key-hint 比对插件图标解析后的地址，src 为相对路径（#8015）时在两个引擎里通过。 | [`5308a7d9`](https://github.com/yinwu01/magpie/commit/5308a7d9121d521f7e2ec7835f95c6b67b68a13b) gui tests: plugin-key-hint reads the picture's resolved address (#9578) | 测试 |
@@ -27,6 +28,7 @@
 | [#9380](https://github.com/yetone/magpie/issues/9380) | group-null-members 的两个测试改用 recordNavigationErrors，WebKit 在重新加载时被截断的 /api 读取不再让测试变红。 | [`8b49ee64`](https://github.com/yinwu01/magpie/commit/8b49ee64ff844cda611a524d54f6d6752a50b1c1) gui tests: group-null-members lets off WebKit reads its reload cuts off (#9380) | 测试 |
 | [#9327](https://github.com/yetone/magpie/issues/9327) | library-commands-import 在 Chromium ja 420 下先把第 5 行滚进列表可见区再点它的勾选框，不再点到列表下方的说明行。 | [`971da574`](https://github.com/yinwu01/magpie/commit/971da5746c0be6ccc5396e5c66a0c0fc5767afdc) gui tests: library-commands-import scrolls row 4 into view to press it (#9327) | 测试 |
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292) | 测试 |
+| [#9291](https://github.com/yetone/magpie/issues/9291) | routing-slide-no-layout 按行在该帧的布局位置加自身动画剩余位移核对连线终点（Chromium 另核对行的盒子），WebKit 帧内时钟前移不再让它变红。 | [`b605817c`](https://github.com/yinwu01/magpie/commit/b605817c96b5ff78603ac373d55098775e619481) gui tests: routing slide wires measured at the frame's own time (#9291) | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
 | [#9242](https://github.com/yetone/magpie/issues/9242) | routing-fold-binding-window 改用 reader.cjs 的 recordNavigationErrors，WebKit 在页面跳转时被拒的 /api/groups/saved 读取不再算作页面错误。 | [`43c3b79e`](https://github.com/yinwu01/magpie/commit/43c3b79ecc25cd59ef993681a932dd4316f1c112) gui tests: routing-fold-binding-window lets off WebKit's cut-off read (#9242) | 测试 |
 | [#9240](https://github.com/yetone/magpie/issues/9240) | routing-bar-shortest 改用 recordNavigationErrors 记录页面错误，WebKit 导航时中断的 /api/groups/saved 读取不再算作页面错误。 | [`865db575`](https://github.com/yinwu01/magpie/commit/865db5755b49d97ecc12d05d6986c9d540096c51) gui tests: routing-bar-shortest lets off WebKit's cut-off reads (#9240) | 测试 |
@@ -48,6 +50,7 @@
 | [#8089](https://github.com/yetone/magpie/issues/8089) | TestProvidersWriteGrowsNoBufferItsSize 现在在单独的子进程里统计分配字节，其他测试留下的 goroutine 不再计入。 | [`79666284`](https://github.com/yinwu01/magpie/commit/7966628467be656141a2235b2578f3764d83b8b1) gui: the Providers write test counts bytes in its own process (#8089) | 测试 |
 | [#5263](https://github.com/yetone/magpie/issues/5263) | traywindows 和 traycolumns 两个 Mac 托盘图片测试只在开启 cgo 时编译，darwin 交叉 vet 不再报 trayImagePNG 未定义。 | [`a0431288`](https://github.com/yinwu01/magpie/commit/a0431288f26a5f88903fa5eb4190d6abb16fb90d) gui: the tray image tests build only with cgo (#5263) | 测试 |
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255) | 测试 |
+| [#5248](https://github.com/yetone/magpie/issues/5248) | claudetui 的测试经 testenv 在独立的临时 HOME 中运行，不再读写运行者自己的 HOME 和 XDG 目录。 | [`a4fe3088`](https://github.com/yinwu01/magpie/commit/a4fe3088907bd06fe08cf76a7cf09f33319775ca) claudetui tests: they run in a home of their own, not the user's (#5248) | 测试 |
 
 ## 之前贴在 issue 里、还没合的提交（15 个）
 
@@ -79,4 +82,4 @@
 git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
 ```
 
-生成时 `origin/main` 在 `7d1a7393ff`，表里每个提交都核对过确实在 fork 的对应分支顶端。
+生成时 `origin/main` 在 `66b8519616`，表里每个提交都核对过确实在 fork 的对应分支顶端。
