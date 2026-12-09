@@ -21,13 +21,14 @@
 | [#8731](https://github.com/yetone/magpie/issues/8731) | TestToolMemoryThroughTheGateway 改为检查网关从未发出 roots/list，不再用 2.5s 时限，负载高时不再误报。 | [`cb1b1b93`](https://github.com/yinwu01/magpie/commit/cb1b1b9345ab3f6686ddb37c28f0c4e62f5e7fb7) cli tests: the memory test fails on a roots/list ask, not on the clock (#8731) | 测试 |
 | [#8715](https://github.com/yetone/magpie/issues/8715) | TestMoveCodexThreads 的 hot rollout 时间戳设在一小时后，负载下运行变慢也仍算最近写入，不再被移动。 | [`3eca489e`](https://github.com/yinwu01/magpie/commit/3eca489e3404cda9965b3ed8261139a522ab5a30) sessions tests: a hot Codex rollout stays recent under load (#8715) | 测试 |
 
-## 之前贴在 issue 里、还没合的提交（11 个）
+## 之前贴在 issue 里、还没合的提交（15 个）
 
 这些 issue 都还开着。提交没有改动过，今天在 `origin/main` 上重新套用并重跑了各自的测试，都通过。
 
 | Issue | 改了什么 | 提交 | 提交日期 |
 | --- | --- | --- | --- |
 | [#9375](https://github.com/yetone/magpie/issues/9375) | TestCombinedOutputOwnRuns 在临时目录经过符号链接或路径含空格时仍然通过（今天的 main 上同样条件下会失败）。 | [`f6125f86`](https://github.com/yinwu01/magpie/commit/f6125f8683ca2a416baf4584575e33c61f521742) proc tests: TestCombinedOutputOwnRuns reads pwd whole, links followed (#9375) | 2026-12-07 |
+| [#9369](https://github.com/yetone/magpie/issues/9369) | 应用这个提交后，menu-scroll 的两个键盘子测试先等菜单出现再按 ArrowUp，sesscombo.js 晚到 400ms 时两个引擎仍全部通过。 | [`87a9c0ad`](https://github.com/yinwu01/magpie/commit/87a9c0ad66fb92f95f7f11a2cee5473058aa1e34) gui tests: menu-scroll keyboard subtests wait for the menu (#9369) | 2026-12-07 |
 | [#9346](https://github.com/yetone/magpie/issues/9346) | Claude 工作目录相关测试按行读取 pwd 写出的目录，临时目录路径含空格时不再被拆成多个词而失败。 | [`8eb7a6d0`](https://github.com/yinwu01/magpie/commit/8eb7a6d04096abdc67f97e86bf2d7e75cb1a3201) gateway tests: a Claude work folder path with spaces is read whole (#9346) | 2026-12-07 |
 | [#9201](https://github.com/yetone/magpie/issues/9201) | 在今天的 main 上，routing.css 里四处固定字重改为跟随所选字体的 calc 写法后，font-weight-follows 两个引擎都通过。 | [`8ca1a12b`](https://github.com/yinwu01/magpie/commit/8ca1a12b638bdd0b0d13db905df617603a440882) routing: the coin's sign and a group's history take the chosen font's weight (#9201) | 2026-12-07 |
 | [#8680](https://github.com/yetone/magpie/issues/8680) | 此提交把测试里对副本的修改时间设在标记之后一分钟，TestOpenMausBotEditedCopyAndBadIndex 在今天的 main 上由 20 次红 10 次变为 20 次全过。 | [`ff8339c5`](https://github.com/yinwu01/magpie/commit/ff8339c5d5d2aa6d08c8d5cd835a54d77343d84a) library tests: the OpenMausBot edited-copy test dates its edit after the mark (#8680) | 2026-12-02 |
@@ -37,7 +38,10 @@
 | [#8190](https://github.com/yetone/magpie/issues/8190) | 这个提交之后，别的 CODEX_HOME（Cindy 的 codex-home、~/.codex-work 等）的 daemon 不再算进 Codex 行的旧副本数，CODEX_HOME 是链接时本 Home 的 daemon 照常计入；Cindy 自带的 Codex 仍算 1 个。 | [`e2fcc7bf`](https://github.com/yinwu01/magpie/commit/e2fcc7bfc84e4ddf06ad52a7bc6eb42690003be5) agent: the Codex row leaves out another Codex home's daemon (#8190) | 2026-11-30 |
 | [#8093](https://github.com/yetone/magpie/issues/8093) | 提交后 oidctest 给每个测试 issuer 独立的 URL 路径，端口被复用时不再沿用前一个 issuer 缓存的公钥和规则，internal/oidc 在 -count=50 下全部通过。 | [`91139acc`](https://github.com/yinwu01/magpie/commit/91139acc78c62f66e34c4c7214e4d5a29792a160) oidc: a test issuer on a reused port is an issuer of its own (#8093) | 2026-11-29 |
 | [#5975](https://github.com/yetone/magpie/issues/5975) | TestCappedIsSmall 在两次 GC 后读堆、按 100 份副本取平均，今天 main 上单跑 20 次全过（原测试单跑 20 次红 2 次）。 | [`351297a2`](https://github.com/yinwu01/magpie/commit/351297a27af86ca79fd51ee679e4c8acd3fd26a2) capre: TestCappedIsSmall reads the heap after two collections, over a hundred copies (#5975) | 2026-11-10 |
+| [#5968](https://github.com/yetone/magpie/issues/5968) | TestSlowButMovingIsReadWhole 改在 synctest 时钟上运行，机器负载高时不再因 250ms 实际时间不够而读到 0 字节。 | [`f2379b3c`](https://github.com/yinwu01/magpie/commit/f2379b3c4ebf08483a810515c41ff1faba52ef65) stall: the moving-body test runs on a synctest clock (#5968) | 2026-11-10 |
+| [#5964](https://github.com/yetone/magpie/issues/5964) | big_image_test.go 的假网关不再记录 image MCP 自己的 toolCalled 上报，4K 按 URL 保存的测试在加锁后只读唯一一条图片请求，上报先到时不再误报红。 | [`e63f730c`](https://github.com/yinwu01/magpie/commit/e63f730cc6339ff1bbd8433021ee719d247bba92) imagemcp: the 4K-by-URL test reads the image request, not a report that came first (#5964) | 2026-11-10 |
 | [#5905](https://github.com/yetone/magpie/issues/5905) | 这个提交把测试的检查时限从 200ms 放宽到 2s，并让假下载在时限过后才发后半段，负载高时检查请求不再超时，下载仍比检查时限长；今天的 main 上测试未改、issue 仍开着。 | [`78e56cb0`](https://github.com/yinwu01/magpie/commit/78e56cb00a573f536515230e91341dd8e97f652b) gui: the slow-download test gives the update check room on a loaded machine (#5905) | 2026-11-10 |
+| [#5238](https://github.com/yetone/magpie/issues/5238) | TestDshACPSettingsGetTheRoute 和 TestDshStoreMadeOwnerOnly 在 umask 077 下不再把夹具自身的文件权限当作 magpie 的改动，前者不再误报红，后者的第一次权限检查重新生效。 | [`de77aa0e`](https://github.com/yinwu01/magpie/commit/de77aa0ebdc3e7245f49358e02922fe1097e2f27) agent: the dsh tests' own files are 0644 under any umask (#5238) | 2026-11-04 |
 
 ## 怎么取
 
@@ -47,4 +51,4 @@
 git fetch https://github.com/yinwu01/magpie fix/9606-tray-wallet-share && git cherry-pick FETCH_HEAD
 ```
 
-生成时 `origin/main` 在 `b4cc284124`，表里每个提交都核对过确实在 fork 的对应分支顶端。
+生成时 `origin/main` 在 `359c49b297`，表里每个提交都核对过确实在 fork 的对应分支顶端。
