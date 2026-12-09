@@ -157,9 +157,13 @@ func TestClaudeCdKeptParseReadAgain(t *testing.T) {
 	}
 
 	// one this magpie made is kept: a session in a folder that isn't its
-	// cwd's for another reason (a project folder named by hand) is read once
+	// cwd's for another reason (a project folder named by hand) is read once.
+	// Put in as a clone, as the parses above: a save of the last listing
+	// may still be encoding the one in the cache (#6213)
 	mu.Lock()
-	cache[p].Cwd = "/w/elsewhere"
+	elsewhere := cache[p].clone()
+	elsewhere.Cwd = "/w/elsewhere"
+	cache[p] = elsewhere
 	mu.Unlock()
 	if rows := ccCdRows(t); len(rows) != 1 || rows[0].Cwd != "/w/elsewhere" {
 		t.Fatalf("a parse this magpie made was read again: %+v", rows)
