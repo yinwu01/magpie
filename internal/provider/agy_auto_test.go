@@ -7,6 +7,7 @@ import (
 	"log"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -116,20 +117,21 @@ func agyPoolWindow(pool string, used float64, resets time.Time) QuotaWindow {
 	return QuotaWindow{Name: pool, Pool: pool, Aside: true, Used: used, ResetsAt: &resets}
 }
 
-// agyUsage stands in for the agy-cli accounts' readings, counting what
-// each read asked for.
-func agyUsage(t *testing.T, by map[string]SubscriptionQuota) *[]string {
+// agyUsage stands in for the agy-cli accounts' readings and gives the
+// count of reads so far. The count is atomic: the readings come from
+// the switch loop's goroutine while a test polls the count from its own.
+func agyUsage(t *testing.T, by map[string]SubscriptionQuota) (reads func() int) {
 	t.Helper()
-	var asked []string
+	var n atomic.Int32
 	LoginUsageVia(func(_ context.Context, agent string) map[string]SubscriptionQuota {
 		if agent != agyCLIID {
 			return nil
 		}
-		asked = append(asked, "read")
+		n.Add(1)
 		return by
 	})
 	t.Cleanup(func() { LoginUsageVia(nil) })
-	return &asked
+	return func() int { return int(n.Load()) }
 }
 
 // With Switch by itself on, agy is signed in to the next account when a
