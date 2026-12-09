@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（32 个）
+## 这一轮的新提交（33 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -28,6 +28,7 @@
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用共享的 recordNavigationErrors，WebKit 中被导航打断的 /api/groups/saved 读取不再算作页面错误。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285) | 测试 |
 | [#9217](https://github.com/yetone/magpie/issues/9217) | 托盘面板改选 Manual 组模型的测试里，假后端对 saved.js 的 /api/groups/saved 读取返回空结果，不再记为错误请求。 | [`e5e11a40`](https://github.com/yinwu01/magpie/commit/e5e11a404ab1d99a77974a6ebdb999ccee9bb512) gui tests: panel-routing-pick answers the panel's saved read (#9217) | 测试 |
 | [#9173](https://github.com/yetone/magpie/issues/9173) | update-hide 的页面错误改走 reader.cjs 的 recordNavigationErrors，WebKit 在重载时被截断的读取报告不再让测试变红。 | [`7457fc0b`](https://github.com/yinwu01/magpie/commit/7457fc0b94034df63c70c0eaab526b1bebff433a) gui tests: update-hide lets off WebKit's cut-off read on reload (#9173) | 测试 |
+| [#9152](https://github.com/yetone/magpie/issues/9152) | update-stable-newest 的页面错误改走 reader.cjs 的 recordNavigationErrors，WebKit 在重载时被截断的读取报告不再让测试变红。 | [`c88aece3`](https://github.com/yinwu01/magpie/commit/c88aece34c2f7de14c0c48c9a711c5c35a78867e) gui tests: update-stable-newest lets off WebKit's cut-off read on reload (#9152) | 测试 |
 | [#9020](https://github.com/yetone/magpie/issues/9020) | library-mcp-hub 和 settings-lines-wrap 改用 reader.cjs 的共享过滤，WebKit 在页面跳转时截断的 /api/drift 读取不再算作页面错误。 | [`f1bec5f4`](https://github.com/yinwu01/magpie/commit/f1bec5f4e2400420c069d56d0c9ea7e1cc91232c) gui tests: library-mcp-hub and settings-lines-wrap let off a cut-off read (#9020) | 测试 |
 | [#8999](https://github.com/yetone/magpie/issues/8999) | routing-group-fold 改用 reader.cjs 的 recordNavigationErrors，WebKit 被重新加载截断的 /api/groups/saved 读取不再算作页面错误。 | [`d7954b5b`](https://github.com/yinwu01/magpie/commit/d7954b5bc7b6a05339d3b020c4ef825ab08c9372) gui tests: routing-group-fold lets off WebKit's cut-off reads (#8999) | 测试 |
 | [#8975](https://github.com/yetone/magpie/issues/8975) | TestClaudeSilentTurnFails 的 20 秒判定改为从假 Claude Code 结束这一轮时开始计时，负载下启动慢不再被判为卡住。 | [`88479d95`](https://github.com/yinwu01/magpie/commit/88479d958f859815d4360005ad1f72292b6f3484) gateway tests: TestClaudeSilentTurnFails waits from the turn's end (#8975) | 测试 |
