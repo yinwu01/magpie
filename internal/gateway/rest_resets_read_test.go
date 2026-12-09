@@ -27,19 +27,20 @@ func readCodexUsage(t *testing.T, used func() float64, resets time.Time) {
 	t.Cleanup(func() { provider.LoginUsageVia(nil) })
 }
 
-// waitUsed has codex's windows read again and waits till they say used.
+// waitUsed has codex's windows read again and waits for that reading,
+// which must say used. What Allowances hands out before it is back can be
+// what an earlier test left: a reply's rate limits heard at 100%, which a
+// reading's renewal is not judged against, so a test that took it for its
+// own reading at 100% saw no renewal when the next said 80% (#9470).
 func waitUsed(t *testing.T, used float64) {
 	t.Helper()
-	provider.StaleAllowance("codex", "me@example.com")
-	for deadline := time.Now().Add(10 * time.Second); ; {
-		a := provider.Allowances("codex")["me@example.com"]
-		if len(a) > 0 && a[0].Used == used {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the reading never said %v%%: %+v", used, a)
-		}
-		time.Sleep(10 * time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if !provider.ReadUsageNow(ctx, "codex", "me@example.com") {
+		t.Fatalf("the reading at %v%% never came back", used)
+	}
+	if a := provider.Allowances("codex")["me@example.com"]; len(a) == 0 || a[0].Used != used {
+		t.Fatalf("the reading said %+v, not %v%%", a, used)
 	}
 }
 
