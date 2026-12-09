@@ -318,16 +318,25 @@ func realRefreshPlugin(t *testing.T, initMillis, callMillis int) {
 	UseCached(nil)
 }
 
+// The plugin's init takes longer than refreshDeadline, and the providers
+// call after it fits in it. Init's wait starts after the refresh does, so
+// a loaded machine only makes the startup longer than the deadline. The
+// one timing assumption left: a providers call with no work answers in
+// 3s. A call slowed past 500ms gives the red of #7906.
 func TestRefreshDeadlineLeavesHostStartupBudget(t *testing.T) {
-	realRefreshPlugin(t, 1500, 0)
+	deadline := 3 * time.Second
+	realRefreshPlugin(t, int((deadline + 500*time.Millisecond).Milliseconds()), 0)
 	old := refreshDeadline
-	refreshDeadline = 500 * time.Millisecond
+	refreshDeadline = deadline
 	t.Cleanup(func() { refreshDeadline = old })
 	Cached()
 	Refreshed()
 	got := Cached()
-	if !Running() || !refreshCacheGood() || len(got) != 1 || got[0].ID != "slow" {
-		t.Fatalf("providers deadline cut short host startup: %+v, running=%v", got, Running())
+	if !Running() {
+		t.Fatalf("providers deadline cut short host startup: %+v, running=false", got)
+	}
+	if !refreshCacheGood() || len(got) != 1 || got[0].ID != "slow" {
+		t.Fatalf("providers call after host startup did not answer within %v: %+v", deadline, got)
 	}
 }
 
