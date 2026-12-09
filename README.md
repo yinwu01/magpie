@@ -3,7 +3,7 @@
 每行一个提交，一个提交只修一个 issue，都直接基于当时的 `origin/main`，互不依赖。作者 yinwu01，提交里没有别的署名行。
 每个提交的正文写了原因、改法、跑了什么（旧代码上红、改后通过、手工把修复撤掉再红一次）和没试什么。全部只在 Linux x86_64 上跑过，macOS 和 Windows 没跑，整套测试没跑。
 
-## 这一轮的新提交（49 个）
+## 这一轮的新提交（50 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -12,6 +12,7 @@
 | [#9534](https://github.com/yetone/magpie/issues/9534) | 插件账号靠积分续用时，一分钟的 credits 休息结束后再次因额度被拒，现在休息到拒绝给出的时间或已用尽窗口重置为止（点名模型时只休息该模型），期间不再立即重问；Codex 仍是一分钟。 | [`0aa8e4f3`](https://github.com/yinwu01/magpie/commit/0aa8e4f385ce6a97b3d550d4ca06292837f8249e) gateway: a plugin account on credits refused again rests till its window (#9534) | 代码 |
 | [#9464](https://github.com/yetone/magpie/issues/9464) | 原样转发的流内限流或 5xx 错误，最后一次尝试和用量记录都按其状态记账（429 rate），不再记成 200；只从文字读出的 4xx 不采用，账号照旧休息。 | [`5ff2e4bb`](https://github.com/yinwu01/magpie/commit/5ff2e4bbafe3a509a86292d3a1063d2eed5df588) gateway: a relayed rate limit books 429 on its last try (#9464) | 代码 |
 | [#9390](https://github.com/yetone/magpie/issues/9390) | WorkBuddy 账号切换在任何 umask 下都保留应用文件原有的权限（umask 077 下仍为 0644）。 | [`b427a458`](https://github.com/yinwu01/magpie/commit/b427a458e9166aae9a73e247adf8a9552efe541c) provider: a WorkBuddy switch keeps the app's file mode under any umask (#9390) | 代码 |
+| [#9333](https://github.com/yetone/magpie/issues/9333) | Codex 单账号转发在一轮重试用完仍过载后，按 restOverload 的梯度让该账号的这个模型休息，休息期间的后续轮次直接返回上游给的过载状态（529，或写明 overloaded 的 503）并带 Retry-After（有 fallback 时转给 fallback），不再请求上游。 | [`e0721618`](https://github.com/yinwu01/magpie/commit/e0721618ccece72737537158fc071b81243bb019) gateway: an overloaded model rests on Codex's one account between turns (#9333) | 代码 |
 | [#9325](https://github.com/yetone/magpie/issues/9325) | Codex 登录工作区的 x-openai-account-routing-override 不再随请求发给号池账号；以其他账号签名转发的 compaction 也不再带 luna-reserve、turn-state 和这个头，Codex 自己的登录仍带上它们。 | [`cac17eb0`](https://github.com/yinwu01/magpie/commit/cac17eb0f496a14d7b56ed8c7d41a78b67286893) gateway: x-openai-account-routing-override stays off pool accounts (#9325) | 代码 |
 | [#8141](https://github.com/yetone/magpie/issues/8141) | 已用尽档里，未到 100% 的账号排在 100% 且花赠额（credits）的账号之前，后者仍排在 100% 且无 credits 的账号之前。 | [`6db7d548`](https://github.com/yinwu01/magpie/commit/6db7d548efcc126f00486834d82bb00367416b5f) routing: an account at 98-99% goes before one spending credits (#8141) | 代码 |
 | [#7616](https://github.com/yetone/magpie/issues/7616) | 交互模式没能粘贴的消息改走 -p 后，该 -p run 的工具结果分支和忙时重发都继续以 -p 从切开的会话接着跑，不再整段重放给新的交互 run。 | [`ffbcc01f`](https://github.com/yinwu01/magpie/commit/ffbcc01f64aa6a76d7bd4d270cb968ac089b1ec0) claude: a branch or retry of an unpasted message's -p run goes on as -p (#7616) | 代码 |
