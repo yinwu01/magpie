@@ -3,9 +3,7 @@ package usage
 import (
 	"hash/maphash"
 	"slices"
-	"sync"
 	"sync/atomic"
-	"time"
 )
 
 // withMessagePairs is pairs with the calls the gateway and a session file
@@ -178,23 +176,14 @@ var keptMessagePicks atomic.Pointer[messagePickScratch]
 
 // release empties s, so it holds no chunk of this call, and keeps it
 // scratchLinger after the last call put it back, as lingerScratch keeps
-// the matcher's. Its own timer keeps this file out of the code the log's
+// the matcher's. Its own sweep keeps this file out of the code the log's
 // blocks are keyed by (logSource), which lingerScratch is.
 func (s *messagePickScratch) release() {
 	clear(s.picks)
 	clear(s.slab)
 	s.slab = s.slab[:0]
 	keptMessagePicks.Store(s)
-	messagePicksSweep.Lock()
-	defer messagePicksSweep.Unlock()
-	if messagePicksSweep.t == nil {
-		messagePicksSweep.t = time.AfterFunc(scratchLinger, func() { keptMessagePicks.Store(nil) })
-		return
-	}
-	messagePicksSweep.t.Reset(scratchLinger)
+	messagePicksSweep.put(func() { keptMessagePicks.Store(nil) })
 }
 
-var messagePicksSweep struct {
-	sync.Mutex
-	t *time.Timer
-}
+var messagePicksSweep lingerSweep
