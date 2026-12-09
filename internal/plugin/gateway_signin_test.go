@@ -3,6 +3,7 @@ package plugin
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -63,14 +64,19 @@ export function onSignIn(ev, ctx) {
 }
 
 // An onSignIn that runs after the host's start has its whole budget, as a
-// request hook has (#7379): the host's start, held 6s here by the hook's
-// module, eats none of it. When the RPC's 11s counted the start too, a
-// hook of 10000 that took 7s was aborted at 5s.
+// request hook has (#7379): the host's start, held here by the hook's
+// module until the test opens a gate 6s after the event, eats none of it.
+// When the RPC's 11s counted the start too, a hook of 10000 that took 7s
+// was aborted at 5s. The module waits for the gate rather than a fixed 6s,
+// so a start a busy machine makes slow overlaps the hold instead of adding
+// to it: 6s plus a Bun start over 5s passed the start's own 11s, and the
+// event was dropped with no hook run (#9475).
 func TestGatewaySignInHookAfterSlowStart(t *testing.T) {
 	sandbox(t)
 	out := filepath.Join(t.TempDir(), "signins.jsonl")
+	gate := filepath.Join(t.TempDir(), "gate")
 	spec := gatewayFixture(t, `import fs from "node:fs";
-await new Promise(resolve => setTimeout(resolve, 6000));
+while (!fs.existsSync(`+strconv.Quote(gate)+`)) await new Promise(resolve => setTimeout(resolve, 20));
 export async function onSignIn(ev, ctx) {
   await new Promise(resolve => setTimeout(resolve, 7000));
   fs.appendFileSync(ctx.options.out, JSON.stringify({aborted: ctx.signal.aborted}) + "\n");
@@ -79,6 +85,10 @@ export async function onSignIn(ev, ctx) {
 		t.Fatal(err)
 	}
 	GatewaySignIn(t.Context(), SignInEvent{Provider: "codex", ProviderName: "Codex", Account: "me@example.com", State: "signed-out"})
+	time.Sleep(6 * time.Second)
+	if err := os.WriteFile(gate, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	deadline := time.Now().Add(40 * time.Second)
 	for {
 		b, _ := os.ReadFile(out)
