@@ -67,7 +67,9 @@ func TestMoveCodexThreads(t *testing.T) {
 	day := time.Now().Add(-24 * time.Hour).Truncate(time.Second)
 	oldPath := cxRollout(t, home, "sessions", old, "magpie", day)
 	arPath := cxRollout(t, home, "archived_sessions", archived, "magpie", day)
-	hotPath := cxRollout(t, home, "sessions", hot, "magpie", time.Now())
+	// stamped an hour ahead, it is still written to lately however long a
+	// loaded run takes to reach the move (#8715)
+	hotPath := cxRollout(t, home, "sessions", hot, "magpie", time.Now().Add(time.Hour))
 	theirPath := cxRollout(t, home, "sessions", theirs, "custom", day)
 	db := cxThreadRows(t, home, map[string]string{old: "magpie", archived: "magpie", hot: "magpie", theirs: "custom"})
 
