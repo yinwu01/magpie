@@ -171,4 +171,4 @@ git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git 
 | [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
 | [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的 provider 编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
 
-生成时 `origin/main` 在 `3273233ae5`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9181、#8723、#6894、#5292 没有这样核对。
+生成时 `origin/main` 在 `5d9c8e93e5`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9181、#8723、#6894、#5292 没有这样核对。
