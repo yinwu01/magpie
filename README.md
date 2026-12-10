@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
 每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
-#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 21 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9181、#8726、#8723、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#3943 还没有这样核对。
+#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 22 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9181、#8726、#8723、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#5155、#3943 还没有这样核对。
 每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 41 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉。#9155 里列的第一种改法（一个共用的过滤，约 1960 个自己监听 pageerror 的测试文件改为使用它）覆盖的是同一批文件，那个决定还没有定；按那种改法做的话，这 13 个可以不取。
 
-## 这一轮的新提交（111 个）
+## 这一轮的新提交（112 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -121,6 +121,7 @@
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 替换之前贴在 issue 里的三个提交（分支 fix/gui-offline）：这一版只有 gui 包；agent 包 main 已经处理，library 包的没有重做。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255)<br>分支 `fix/5255-gui-offline-r2` | 测试 |
 | [#5248](https://github.com/yetone/magpie/issues/5248) | claudetui 的测试经 testenv 在独立的临时 HOME 中运行，不再读写运行者自己的 HOME 和 XDG 目录。 替换之前贴在 issue 里的 `2c942b0a`（分支 fix/claudetui-testenv）：在现在的 main 上重做。 | [`a4fe3088`](https://github.com/yinwu01/magpie/commit/a4fe3088907bd06fe08cf76a7cf09f33319775ca) claudetui tests: they run in a home of their own, not the user's (#5248)<br>分支 `fix/5248-claudetui-testenv-r2` | 测试 |
 | [#5244](https://github.com/yetone/magpie/issues/5244) | stats_answer_test 的两个分配上限改为取五轮中的最小值，只落在一轮里的其他 goroutine 的分配不再计入。issue 里那一次失败没有原样复现，原因未查明；失败是用注入的 2 MiB 分配做出来的。 做法和 main 上 TestModelCountKeptWhileNothingChanged 相同；ggbdpq 在 #4882 里对另一个测试提过同样的量法，正文里写了。 | [`df44ada0`](https://github.com/yinwu01/magpie/commit/df44ada07b1b11c1d4983ca6ab38ae3af67f73dc) gui tests: the stats answer's allocation bounds take the least of five rounds (#5244)<br>分支 `fix/5244-least-window` | 测试 |
+| [#5155](https://github.com/yetone/magpie/issues/5155) | usage-computers 里“同步表单的 Usage 勾选框”这一步，把 Advanced 标题和勾选框带进视野的两处 scrollIntoView 改为 reader.reach（用滚轮滚到控件完整可见）。这里 main 上 WebKit 单独运行 3 次都失败（277 !== 276，点击又让页面动了 1px）。yetone 12-04 在帖子里写的原因是 scrollIntoView 赶在折叠展开的动画之中，建议先等 document.getAnimations() 为空；这里手工加上这个等待后仍然 3 次都失败（测试页面开着减少动态效果，折叠没有动画），所以没有用这个做法。脚本滚动为什么停在 276 没有查。 | [`42e80421`](https://github.com/yinwu01/magpie/commit/42e80421b9b6229509428bf74fee9fa3dfe367a1) gui tests: usage-computers reaches the sync form's Usage tick by wheel (#5155)<br>分支 `fix/5155-tick-fold-settle` | 测试 |
 
 ## 之前贴在 issue 里、还没合的提交（14 个）
 
@@ -173,4 +174,4 @@ git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git 
 | [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
 | [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的 provider 编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
 
-生成时 `origin/main` 在 `5d9c8e93e5`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9181、#8723、#7806、#6894、#5417、#5292 没有这样核对。
+生成时 `origin/main` 在 `aa8701fcdd`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9181、#8723、#7806、#6894、#5417、#5292、#5155 没有这样核对。
