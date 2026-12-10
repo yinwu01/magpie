@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
 每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
-#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 22 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9181、#8726、#8723、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#5155、#3943 还没有这样核对。
+#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 23 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9221、#9181、#8726、#8723、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#5155、#3943 还没有这样核对。
 每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 41 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉。#9155 里列的第一种改法（一个共用的过滤，约 1960 个自己监听 pageerror 的测试文件改为使用它）覆盖的是同一批文件，那个决定还没有定；按那种改法做的话，这 13 个可以不取。
 
-## 这一轮的新提交（112 个）
+## 这一轮的新提交（113 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -69,6 +69,7 @@
 | [#9271](https://github.com/yetone/magpie/issues/9271) | market-used 测试现在等真正的 MCP 市场列表出现，不再把加载中的六张占位卡当成列表读取。 | [`ff952862`](https://github.com/yinwu01/magpie/commit/ff952862b7ce8b1934d811556ab3177574495ad4) gui tests: market-used waits for the list, not its placeholders (#9271)<br>分支 `fix/9271-market-used-wait` | 测试 |
 | [#9242](https://github.com/yetone/magpie/issues/9242) | routing-fold-binding-window 改用 reader.cjs 的 recordNavigationErrors，WebKit 里被导航中断的 /api/groups/saved 读取不再算作页面错误。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`43c3b79e`](https://github.com/yinwu01/magpie/commit/43c3b79ecc25cd59ef993681a932dd4316f1c112) gui tests: routing-fold-binding-window lets off WebKit's cut-off read (#9242)<br>分支 `fix/9242-teardown-fetch-error` | 测试 |
 | [#9240](https://github.com/yetone/magpie/issues/9240) | routing-bar-shortest 改用 reader.cjs 的 recordNavigationErrors，WebKit 里被导航中断的 /api/groups/saved 读取不再算作页面错误。 issue 里另一处失败（ja 1100px 下 #rtDepth 的点击 5 秒超时）没有复现，这个提交没有改。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`865db575`](https://github.com/yinwu01/magpie/commit/865db5755b49d97ecc12d05d6986c9d540096c51) gui tests: routing-bar-shortest lets off WebKit's cut-off reads (#9240)<br>分支 `fix/9240-cutoff-reads` | 测试 |
+| [#9221](https://github.com/yetone/magpie/issues/9221) | library-commands 测试的 press() 改为先把指针移到按钮上，等 Library 的动画结束后重新读位置再点击。issue 里推断是重画慢、5 秒的等待不够；这里看到的是：一行里的 agent chips 叠在一起，指针一到就展开，press() 在指针到之前读的位置已经过期，按下时点到右边的 chip 或者点到整行打开了编辑器。main 上不强制、负载 58.5 时 WebKit 5 种语言里失败 2 个；在按下和抬起之间手工插两帧，旧测试 10 个全部失败，新测试全部通过。同样的 press() 复制在别的 GUI 文件里，这次没有改。 | [`023d3186`](https://github.com/yinwu01/magpie/commit/023d31863264f26df539a849b59e363489b9fbd1) library tests: commands press aims once the chips have fanned (#9221)<br>分支 `fix/9221-commands-chip-wait` | 测试 |
 | [#9217](https://github.com/yetone/magpie/issues/9217) | 托盘面板改选 Manual 组模型的测试里，假后端对 saved.js 的 /api/groups/saved 读取返回空结果，不再记为错误请求。 | [`e5e11a40`](https://github.com/yinwu01/magpie/commit/e5e11a404ab1d99a77974a6ebdb999ccee9bb512) gui tests: panel-routing-pick answers the panel's saved read (#9217)<br>分支 `fix/9217-panel-saved-fake` | 测试 |
 | [#9212](https://github.com/yetone/magpie/issues/9212) | purpose-filter 测试在点开用途筛选后先等菜单的第一行出现再读取，不再因 sesscombo.js 的懒加载而读到空菜单。 | [`90dd1c35`](https://github.com/yinwu01/magpie/commit/90dd1c357f5733a15d4178e1e7ed51951cf3cb4c) gui tests: purpose-filter waits for the filter menu's rows (#9212)<br>分支 `fix/9212-purpose-filter-waits-menu` | 测试 |
 | [#9181](https://github.com/yetone/magpie/issues/9181) | same-name-skill 的测试先把指针移到 Claude Code 的 chip 上，等这一排 chip 展开停稳、chip 位于自身中点下方后再点击。issue 里推断是 5 秒的等待在负载高时不够；这里看到的是按下晚到时 chip 已经随展开滑走（最多 20px），点击没有落在 chip 上，弹窗没有出现，所以改的是点击前等状态，没有改任何时限。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`74cbb496`](https://github.com/yinwu01/magpie/commit/74cbb49620414a0810a7f30cf64a7626e2bee6fc) gui tests: same-name-skill presses Claude Code's chip once the hand fans (#9181)<br>分支 `fix/9181-ownask-sheet-wait` | 测试 |
@@ -174,4 +175,4 @@ git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git 
 | [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
 | [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的 provider 编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
 
-生成时 `origin/main` 在 `aa8701fcdd`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9181、#8723、#7806、#6894、#5417、#5292、#5155 没有这样核对。
+生成时 `origin/main` 在 `aa8701fcdd`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9221、#9181、#8723、#7806、#6894、#5417、#5292、#5155 没有这样核对。
