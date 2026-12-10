@@ -154,14 +154,6 @@
 git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git cherry-pick FETCH_HEAD
 ```
 
-全部一起：分支 [`series/2026-12-09`](https://github.com/yinwu01/magpie/tree/series/2026-12-09) 把上面两张表里的 103 个提交依次 cherry-pick 到 `origin/main` `e51d58630a` 上（顶端 `b6eab4f9ac`），没有别的改动。没有放进去的：#9284、#9273、#9272、#9245、#9221、#9186、#9181、#8726、#8723、#8656、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#5155、#3943（#8656 的原因见页首，其余是分支建好之后才加到表里的）。这个分支上各提交的 tree 和单独分支上的不同，正文里记录的 tree 是单独提交时的。
-
-在这个分支的顶端运行了：vet 的一组检查（8 exit 0 of 10，没有通过的几项在 `origin/main` 上同样不通过）；这些提交改动的测试文件里的全部 Test 函数，按包运行，24 个 Go 包都通过（4 个测试被跳过，没有运行）；这些提交改动的 51 个 GUI 测试文件，每个文件单独在 Chromium 和 WebKit 里运行，49 个通过。有失败的文件：form-align（WebKit zh-TW 的用例失败，Fallback 一行的标签和输入框差 2.5px；干净的 `origin/main` `e51d58630` 上这个用例以同一个断言失败，是 #6894。表里 #6894 的提交修的就是这一处，它是之后加到表里的，不在这个分支里。这个分支里改这个文件的是 #9493，它去掉的是另外几个用例里被导航中断的读取报出的 page error）；routing-group-members-rest（WebKit 的个别用例在重新加载之后的检查处失败（成员行为空），每次运行失败的用例不同，对应还开着的 #9185。`origin/main` 上顺序检查先失败，到不了这一处；#9549 修的是顺序检查，它的正文记录了在加 Tokens 行之前的 `d584da949` 上这一处同样时有失败）。整套测试没有运行。
-
-```
-git fetch https://github.com/yinwu01/magpie series/2026-12-09 && git cherry-pick e51d58630a..FETCH_HEAD
-```
-
 ## 修复提交已在 main 上、还开着的 issue（15 个）
 
 整理补丁时一并核对的，不是新提交。每个都看过：issue 现在是 open，表里的修复提交在 `origin/main`（核对时在 `c2c450eee`）上，帖子里没有等 yetone 回复的问题，yetone 也没有写过要留着等确认。10 个是用户报的，修复落地之后都没有报告人回帖确认。只读了代码、没有重新运行的，在说明里写了。要不要关由 yetone 定。
