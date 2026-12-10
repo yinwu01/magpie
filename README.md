@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
 每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
-#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。其余提交里的 103 个依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突。
+#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。其余提交里的 103 个依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；#6373 是之后加到表里的，还没有这样核对。
 每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。失败只在高负载或特定时序下出现的，正文写明了是怎样强制或注入出来的。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉。#9155 里列的第一种改法（一个共用的过滤，约 1960 个自己监听 pageerror 的测试文件改为使用它）覆盖的是同一批文件，那个决定还没有定；按那种改法做的话，这 13 个可以不取。
 
-## 这一轮的新提交（90 个）
+## 这一轮的新提交（91 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -29,6 +29,7 @@
 | [#7286](https://github.com/yetone/magpie/issues/7286) | 新功能（issue 里列的）：读取中转 key 的倍率时保留 sub2api 分组的高峰时段、高峰倍率和时区，调用落在高峰时段内按高峰倍率计价，PriceAt 和账本用同一份判断。时区缺失或无法识别、时段跨零点、倍率为 0 时不计高峰。 | [`e9ed22dc`](https://github.com/yinwu01/magpie/commit/e9ed22dced6a9aa9495ff0c0b418eaf32dcca4b0) provider: a relay key bills sub2api's peak multiplier in its peak hours (#7286)<br>分支 `fix/7286-key-peak-rate` | 代码 |
 | [#7193](https://github.com/yetone/magpie/issues/7193) | Pi、Step Code 和运行在 Pi 上的 Raft agent：models.json 里手动添加、地址指向本机网关的 provider 或模型，它们的调用不再算作本地会话。 | [`7028e9e2`](https://github.com/yinwu01/magpie/commit/7028e9e28b0768fc1ce8247bf4974f25e1218be2) sessions: a Pi provider at magpie's address is not a local session's (#7193)<br>分支 `fix/7193-pi-gateway-url` | 代码 |
 | [#6814](https://github.com/yetone/magpie/issues/6814) | 本机交互模式粘贴图片失败后 12 小时内，带图片的回合不再先交给等待中的交互运行，直接走 claude -p。 | [`54497010`](https://github.com/yinwu01/magpie/commit/54497010bdb1a45cb29e1522e78e401f7e4bca79) claude: image turns skip the waiting interactive run after a failed paste (#6814)<br>分支 `fix/6814-resume-image-paste` | 代码 |
+| [#6373](https://github.com/yetone/magpie/issues/6373) | Agents 页第一次点 Details：先加载 agentwindow.js 再量高度，展开的面板不再先短约 80px 再跳到最终高度（agent-details-ready 原来 36 个子测试里 29 个因此失败）。agentwindow.js 加载失败时，Details 现在保持关闭并在状态栏报错，原来是打开但缺 Context window 一行。agent 设置弹窗里，Long conversations、插件设置和 Advanced 这几行现在排在 telemetry 和 omp advisor 两行之后，和 Details 的顺序一致。同一文件里 #6369 的两个子测试改前改后都失败。 | [`a6448e6b`](https://github.com/yinwu01/magpie/commit/a6448e6b8cb73d2aa12045bb21c11fdec30dcd48) gui: first Details loads agentwindow.js before it measures (#6373)<br>分支 `fix/6373-details-row-early` | 代码 |
 | [#6265](https://github.com/yetone/magpie/issues/6265) | CLI 的 provider pool --accounts 和 accounts switch 做的账号重排现在写进 providers.json 旁边新增的 account-reorders.json，正在运行的 gateway 在会话的下一轮按新顺序换账号；原来只有 GUI 里的拖动生效。 | [`4c8b3a47`](https://github.com/yinwu01/magpie/commit/4c8b3a47d59bf2157031c33240edfd6dd4eda7a0) provider: a reorder from the CLI reaches the running gateway (#6265)<br>分支 `fix/6265-cli-reorder-stamp` | 代码 |
 | [#6082](https://github.com/yetone/magpie/issues/6082) | 同一秒内重设 key 限额后，之前在途的请求不再计入新窗口；账户窗口重新读取后在途请求仍计入原窗口。 替换之前贴在 issue 里的 `8c0ef905`（分支 fix/6082-held-window）：那一版把窗口起点按纳秒记；这一版起点仍按秒，把限额的 Since 记进窗口的键。 | [`b19e1f44`](https://github.com/yinwu01/magpie/commit/b19e1f4463633ef5d45b7adceeb77057d25f4ab8) budget: a limit set again within a second holds no request from before (#6082)<br>分支 `fix/6082-held-window-r2` | 代码 |
 | [#5995](https://github.com/yetone/magpie/issues/5995) | memory 的 gitRoot 改用 provider.GitAt：空的 .git 文件夹不再算作仓库，上层有空 .git 的文件夹不再都归到同一个项目。 替换之前贴在 issue 里的 `6be7af11`（分支 fix/dotgit-not-a-repo-61a04f42）：那一版同时改 memory、memdistill、library 和 provider；这一版只改 memory，library 和 provider 两处没有重做。 | [`f5924a52`](https://github.com/yinwu01/magpie/commit/f5924a520085315032981ebcf7c438db0bd88914) memory: a .git is a repository only when git takes it for one (#5995)<br>分支 `fix/5995-memory-gitroot-r2` | 代码 |
