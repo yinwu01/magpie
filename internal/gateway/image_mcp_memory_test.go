@@ -5,8 +5,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"os"
 	"runtime"
+	"strings"
 	"testing"
+
+	"github.com/yetone/magpie/internal/proc"
 )
 
 // Images the image MCP server draws are kept for an hour so a link can
@@ -14,7 +18,25 @@ import (
 // process's heap until an hour later or the next drawing (tnt12231 on X:
 // magpie's memory at 1 GB+ while drawing). They are kept on disk, and the
 // reply they came in is let go.
+//
+// HeapAlloc is the whole process's: in a run of the package, heap that
+// another test's streams and hosts take or let go while this one draws
+// counts as the drawings' (#6890). The drawings are measured in a process
+// of their own, this test binary run again for this test alone.
 func TestImageMCPKeepsDrawingsOffTheHeap(t *testing.T) {
+	const child = "MAGPIE_TEST_DRAWINGS_HEAP"
+	if os.Getenv(child) == "" {
+		cmd := proc.CommandContext(t.Context(), os.Args[0], "-test.run=^TestImageMCPKeepsDrawingsOffTheHeap$", "-test.count=1", "-test.v", "-test.timeout=4m")
+		cmd.Env = append(os.Environ(), child+"=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("the drawings' own process: %v\n%s", err, out)
+		}
+		if !strings.Contains(string(out), "--- PASS: TestImageMCPKeepsDrawingsOffTheHeap") {
+			t.Fatalf("the drawings' own process ran no test:\n%s", out)
+		}
+		return
+	}
 	s, _ := easeled(t)
 	t.Setenv("MAGPIE_PUBLIC_URL", "")
 	heap := func() uint64 {
