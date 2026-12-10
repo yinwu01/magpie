@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
 每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
-#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 14 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9273、#9272、#9245、#8726、#7906、#7805、#7370、#7294、#6890、#6373、#6027、#5834、#5801、#3943 还没有这样核对。
-每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 36 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 15 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#8726、#7906、#7805、#7370、#7294、#6890、#6373、#6027、#5834、#5801、#3943 还没有这样核对。
+每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 37 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉。#9155 里列的第一种改法（一个共用的过滤，约 1960 个自己监听 pageerror 的测试文件改为使用它）覆盖的是同一批文件，那个决定还没有定；按那种改法做的话，这 13 个可以不取。
 
-## 这一轮的新提交（104 个）
+## 这一轮的新提交（105 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -61,6 +61,7 @@
 | [#9292](https://github.com/yetone/magpie/issues/9292) | routing-rule-step 的 says why 用例给这一行单独等 30 秒，超时不再被忽略，仍缺时报出等了多久。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`656f5b81`](https://github.com/yinwu01/magpie/commit/656f5b81d4eaf880dc69673de780ac1f56781c3b) gui tests: routing-rule-step waits up to 30s for its line (#9292)<br>分支 `fix/9292-rule-step-wait` | 测试 |
 | [#9291](https://github.com/yetone/magpie/issues/9291) | routing-slide-no-layout 按行在该帧的布局位置加自身动画剩余位移核对连线终点（Chromium 另核对行的盒子），WebKit 帧内时钟前移时测试不再失败。 | [`b605817c`](https://github.com/yinwu01/magpie/commit/b605817c96b5ff78603ac373d55098775e619481) gui tests: routing slide wires measured at the frame's own time (#9291)<br>分支 `fix/9291-wire-slide-time` | 测试 |
 | [#9285](https://github.com/yetone/magpie/issues/9285) | routing-plan-bar-total 改用 reader.cjs 的 recordNavigationErrors，WebKit 里被导航中断的 /api/groups/saved 读取不再算作页面错误。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`2db8ac7b`](https://github.com/yinwu01/magpie/commit/2db8ac7b61c763da5beb2eb7f93005f79bb6d25c) gui tests: routing-plan-bar-total lets off WebKit's cut-off read (#9285)<br>分支 `fix/9285-plan-bar-errors` | 测试 |
+| [#9284](https://github.com/yetone/magpie/issues/9284) | group-smart-create 的测试夹具把测试要停止或要读忙碌框的草稿（slow、again、首次 big for code, small for quick questions）一直挂起到测试放行，其余草稿一律 400ms 返回，负载高时 Stop 按钮和重试提示不再被草稿顶掉。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`6f8ba2c0`](https://github.com/yinwu01/magpie/commit/6f8ba2c0227a71f9d7208d89f520aba2d0d3a80e) gui tests: smart create holds the drafts it stops or reads until let go (#9284)<br>分支 `fix/9284-smart-stop-button` | 测试 |
 | [#9283](https://github.com/yetone/magpie/issues/9283) | fallback-all 在设置页第二次绘制完成后才点 Add，#pop 不再因按下和松开之间发生重绘而打不开。不强制时失败在这里没有出现，失败是手工推迟第二次 /api/settings 读取做出来的。 | [`a5612c6c`](https://github.com/yinwu01/magpie/commit/a5612c6c7ea7e857fb514a97953b2651ad67ee0c) gui tests: fallback-all presses Add after Settings' second draw (#9283)<br>分支 `fix/9283-fallback-pop-wait` | 测试 |
 | [#9273](https://github.com/yetone/magpie/issues/9273) | search-list-gap 在一次页面调用里等动画停下、找到搜索栏并测量间距，Library 迟到的 /api/library/native 重绘不再让测量读到正在上浮的卡片或已脱离的元素。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`64559c11`](https://github.com/yinwu01/magpie/commit/64559c11790bd83805ebfe0205b0cba19e4324d5) gui tests: search-list-gap finds and measures a bar in one call (#9273)<br>分支 `fix/9273-search-gap-settle` | 测试 |
 | [#9272](https://github.com/yetone/magpie/issues/9272) | library-ime-scroll 测试在 WebKit 的滚轮滚动停下后再读页面位置，Linux 上不再误报失败。 | [`d925efaf`](https://github.com/yinwu01/magpie/commit/d925efafe4a189f6a5bd010edf4861febb73ebd6) gui tests: library-ime-scroll reads the page after WebKit's wheel stops (#9272)<br>分支 `fix/9272-ime-scroll-steady` | 测试 |
@@ -166,4 +167,4 @@ git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git 
 | [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
 | [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的 provider 编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
 
-生成时 `origin/main` 在 `6a74547915`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）。
+生成时 `origin/main` 在 `690a9a0fe3`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284 没有这样核对。
