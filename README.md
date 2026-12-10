@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
 每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
-#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 13 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9273、#9272、#9245、#7906、#7805、#7370、#7294、#6890、#6373、#6027、#5834、#5801、#3943 还没有这样核对。
+#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 14 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9273、#9272、#9245、#8726、#7906、#7805、#7370、#7294、#6890、#6373、#6027、#5834、#5801、#3943 还没有这样核对。
 每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 35 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉。#9155 里列的第一种改法（一个共用的过滤，约 1960 个自己监听 pageerror 的测试文件改为使用它）覆盖的是同一批文件，那个决定还没有定；按那种改法做的话，这 13 个可以不取。
 
-## 这一轮的新提交（103 个）
+## 这一轮的新提交（104 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -80,6 +80,7 @@
 | [#8797](https://github.com/yetone/magpie/issues/8797) | TestAllowancesCountFromTheReading 先等后台读数返回再检查，种入的读数改为 30 秒前；机器负载高时不再读到 0%，也不再请求真实服务。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`4cf2f758`](https://github.com/yinwu01/magpie/commit/4cf2f75872b8f27c3472542ce76401d8ce4e4002) provider tests: TestAllowancesCountFromTheReading waits for its reading (#8797)<br>分支 `fix/8797-allowance-reading` | 测试 |
 | [#8784](https://github.com/yetone/magpie/issues/8784) | routing-pause 的暂停规则测试现在直接等待拒绝提示文字，超时会报出状态栏文字、title 和请求，不再把空字符串当成错误提示比较。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`467cd898`](https://github.com/yinwu01/magpie/commit/467cd8981eeee2fe77dea96cdfc58bb06b23c13a) gui tests: routing-pause waits for a bare pause's refusal itself (#8784)<br>分支 `fix/8784-pause-status-wait` | 测试 |
 | [#8731](https://github.com/yetone/magpie/issues/8731) | TestToolMemoryThroughTheGateway 改为检查网关从未发出 roots/list，不再用 2.5s 时限，负载高时不再误报。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`cb1b1b93`](https://github.com/yinwu01/magpie/commit/cb1b1b9345ab3f6686ddb37c28f0c4e62f5e7fb7) cli tests: the memory test fails on a roots/list ask, not on the clock (#8731)<br>分支 `fix/8731-roots-not-asked` | 测试 |
+| [#8726](https://github.com/yetone/magpie/issues/8726) | plugin-move-overflow 在一个 page.evaluate 里读取卡片，不再测量重绘后已经移出页面的卡片（"one line, 0 !== 26" 那一类失败）。改后每次运行 12 个子测试里仍有 2 个失败：en 600px 的 "is cut" 检查（Cursor、Factory 两张卡片的 "magpie community" 被截断），这台机器上干净的 main 同样失败，原因没有查，这个提交没有改那一处；issue 里失败的两个用例，这里改后只有 webkit zh 600px 通过。 | [`36bca993`](https://github.com/yinwu01/magpie/commit/36bca99369a334931f974351c33727ecea070c83) gui tests: plugin-move-overflow measures only cards on the page (#8726)<br>分支 `fix/8726-move-button-box` | 测试 |
 | [#8720](https://github.com/yetone/magpie/issues/8720) | gateway_hook_test.go 的七个异步 hook 测试在第一次请求前先等插件宿主加载完 hook，recall hook 的时限设为 10 秒；宿主启动慢或 recall 慢时测试不再失败。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`d53a5b6a`](https://github.com/yinwu01/magpie/commit/d53a5b6a001c67f1f65fd39967b2abc2a3e8a4b6) gateway tests: hook tests ask once the plugin host has loaded the hooks (#8720)<br>分支 `fix/8720-async-hook-recall` | 测试 |
 | [#8719](https://github.com/yetone/magpie/issues/8719) | Codex 模型列表测试的共用准备（chatgpt、codexSignedIn、codexFreeBesidePro）把首次列表请求的等待设为单次请求上限，测试读到的是假后端的列表，不再受 codexModelsWait 回退影响。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`a4e2d736`](https://github.com/yinwu01/magpie/commit/a4e2d736cb217883a5f2147238c450dc0eb5b015) gateway tests: a Codex list test's first ask waits for its fake backend (#8718, #8719)<br>分支 `fix/8719-codex-list-wait` | 测试 |
 | [#8715](https://github.com/yetone/magpie/issues/8715) | TestMoveCodexThreads 的 hot rollout 时间戳设在一小时后，负载下运行变慢也仍算最近写入，不再被移动。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`3eca489e`](https://github.com/yinwu01/magpie/commit/3eca489e3404cda9965b3ed8261139a522ab5a30) sessions tests: a hot Codex rollout stays recent under load (#8715)<br>分支 `fix/8715-hot-rollout-stamp` | 测试 |
@@ -165,4 +166,4 @@ git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git 
 | [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
 | [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的 provider 编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
 
-生成时 `origin/main` 在 `6a74547915`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 01:46Z 核对过（当时 main 在 `e51d58630a`）；之后加的 #9273、#9272、#9245、#7906、#7805、#7370、#7294、#6890、#6373、#6027、#5834、#5801、#3943 没有这样核对。
+生成时 `origin/main` 在 `6a74547915`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 01:46Z 核对过（当时 main 在 `e51d58630a`）；之后加的 #9273、#9272、#9245、#8726、#7906、#7805、#7370、#7294、#6890、#6373、#6027、#5834、#5801、#3943 没有这样核对。
