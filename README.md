@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
 每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
-#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 24 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9221、#9186、#9181、#8726、#8723、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#5155、#3943 还没有这样核对。
-每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 42 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 25 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9221、#9186、#9181、#8726、#8723、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5942、#5834、#5801、#5417、#5292、#5155、#3943 还没有这样核对。
+每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 43 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉。#9155 里列的第一种改法（一个共用的过滤，约 1960 个自己监听 pageerror 的测试文件改为使用它）覆盖的是同一批文件，那个决定还没有定；按那种改法做的话，这 13 个可以不取。
 
-## 这一轮的新提交（114 个）
+## 这一轮的新提交（115 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -115,6 +115,7 @@
 | [#6179](https://github.com/yetone/magpie/issues/6179) | claude-quota-onboarding 的路由处理函数先应答页面自己发出的 update/using 和 egress/check 两个 POST，两个引擎、五种语言全部通过。 | [`6fd1c62a`](https://github.com/yinwu01/magpie/commit/6fd1c62a240ab901774c676dafdcf4db58d32566) gui tests: claude-quota-onboarding answers the page's own posts (#6179)<br>分支 `fix/6179-update-using` | 测试 |
 | [#6027](https://github.com/yetone/magpie/issues/6027) | omarchy.test.cjs 用 reach() 逐个把 Bar icon 两个按钮滚进可见区并避开回到顶部浮钮，不再依赖一次固定 260px 滚动。 | [`e1805522`](https://github.com/yinwu01/magpie/commit/e18055226ccd21a6ca46a6bf388a4630feae379d) gui tests: omarchy wheels the Bar icon control into sight by state (#6027)<br>分支 `fix/6027-bar-icon-scroll` | 测试 |
 | [#6023](https://github.com/yetone/magpie/issues/6023) | TestListedByReadsAnIndex 的 8 KB 分配上限只在非 -race 运行中检查，-race 下不再因 sync.Pool 丢弃 regexp 匹配器而失败。 | [`eec79501`](https://github.com/yinwu01/magpie/commit/eec795017de067c27b8c54c0aac137ccfae6afb5) catalog tests: an ask's 8 KB bound holds outside -race (#6023)<br>分支 `fix/6023-race-alloc-bound` | 测试 |
+| [#5942](https://github.com/yetone/magpie/issues/5942) | gateway-takeover 的三处样式读取改为在同一次 page.evaluate 里找元素并读样式（styleOf），中间不会有重绘插进来。原因和 issue 里推断的不同：重绘跟在设置加载之后（第一次绘制时设置还没有加载，renderGatewayOwn 调 loadSettings，加载完 renderGatewayView 重画卡片、换了新按钮），不是 providers 加载。issue 建议先等到要检查的状态再读，这里没有加等待，改的是读法。不强制时这里没有出现过（main 上 WebKit 10 次都通过），失败是手工做出来的：/api/settings 的回复推迟 1.5 秒，并在找到按钮和读样式之间等旧按钮离开页面。断言和报错文字没有改，没有改任何时限。 | [`1dc86530`](https://github.com/yinwu01/magpie/commit/1dc865300232c2039ce35ace4122c4ae0e450332) gui tests: gateway-takeover reads each style where it finds it (#5942)<br>分支 `fix/5942-takeover-dark-wait` | 测试 |
 | [#5834](https://github.com/yetone/magpie/issues/5834) | usage-speed-all-models 测试按名称而不是位置点选时段，加了 24 小时时段后不再全红。 | [`624e5afd`](https://github.com/yinwu01/magpie/commit/624e5afd777b3ff16b3e7d7cbe73d0c132dce146) gui tests: usage-speed-all-models picks a period by its name (#5834)<br>分支 `fix/5834-period-by-name` | 测试 |
 | [#5801](https://github.com/yetone/magpie/issues/5801) | ctx-session-line 测试改为期待带窗口的点标签（如 96.1K of 512K (19%)），两个引擎都通过。 | [`b5a802f3`](https://github.com/yinwu01/magpie/commit/b5a802f3ce22a5f23a2fc745688cec70df78b0df) gui tests: ctx-session-line expects the windowed point label (#5801)<br>分支 `fix/5801-session-line-label` | 测试 |
 | [#5417](https://github.com/yetone/magpie/issues/5417) | provider-advanced-fold 的展开收起测试改为在第一次点击前包住 Element.prototype.animate、记录每段动画（做法是 issue 里写的，和 sidebar.test.cjs 对 #2950 的做法相同），不再在点击后单次采样 getAnimations()；机器繁忙、动画在采样前已播完时不再报“没有动画”。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`508062b1`](https://github.com/yinwu01/magpie/commit/508062b18c0184cadc61eac09637aa63ab939893) gui tests: Advanced's fold counts its plays as they are made (#5417)<br>分支 `fix/5417-fold-animate-count` | 测试 |
@@ -154,7 +155,7 @@
 git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git cherry-pick FETCH_HEAD
 ```
 
-全部一起：分支 [`series/2026-12-09`](https://github.com/yinwu01/magpie/tree/series/2026-12-09) 把上面两张表里的 103 个提交依次 cherry-pick 到 `origin/main` `e51d58630a` 上（顶端 `b6eab4f9ac`），没有别的改动。没有放进去的：#9284、#9273、#9272、#9245、#9221、#9186、#9181、#8726、#8723、#8656、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#5155、#3943（#8656 的原因见页首，其余是分支建好之后才加到表里的）。这个分支上各提交的 tree 和单独分支上的不同，正文里记录的 tree 是单独提交时的。
+全部一起：分支 [`series/2026-12-09`](https://github.com/yinwu01/magpie/tree/series/2026-12-09) 把上面两张表里的 103 个提交依次 cherry-pick 到 `origin/main` `e51d58630a` 上（顶端 `b6eab4f9ac`），没有别的改动。没有放进去的：#9284、#9273、#9272、#9245、#9221、#9186、#9181、#8726、#8723、#8656、#7906、#7806、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5942、#5834、#5801、#5417、#5292、#5155、#3943（#8656 的原因见页首，其余是分支建好之后才加到表里的）。这个分支上各提交的 tree 和单独分支上的不同，正文里记录的 tree 是单独提交时的。
 
 在这个分支的顶端运行了：vet 的一组检查（8 exit 0 of 10，没有通过的几项在 `origin/main` 上同样不通过）；这些提交改动的测试文件里的全部 Test 函数，按包运行，24 个 Go 包都通过（4 个测试被跳过，没有运行）；这些提交改动的 51 个 GUI 测试文件，每个文件单独在 Chromium 和 WebKit 里运行，49 个通过。有失败的文件：form-align（WebKit zh-TW 的用例失败，Fallback 一行的标签和输入框差 2.5px；干净的 `origin/main` `e51d58630` 上这个用例以同一个断言失败，是 #6894。表里 #6894 的提交修的就是这一处，它是之后加到表里的，不在这个分支里。这个分支里改这个文件的是 #9493，它去掉的是另外几个用例里被导航中断的读取报出的 page error）；routing-group-members-rest（WebKit 的个别用例在重新加载之后的检查处失败（成员行为空），每次运行失败的用例不同，对应还开着的 #9185。`origin/main` 上顺序检查先失败，到不了这一处；#9549 修的是顺序检查，它的正文记录了在加 Tokens 行之前的 `d584da949` 上这一处同样时有失败）。整套测试没有运行。
 
@@ -184,4 +185,4 @@ git fetch https://github.com/yinwu01/magpie series/2026-12-09 && git cherry-pick
 | [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
 | [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的 provider 编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
 
-生成时 `origin/main` 在 `ed4c7629b8`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9221、#9186、#9181、#8723、#7806、#6894、#5417、#5292、#5155 没有这样核对。
+生成时 `origin/main` 在 `ed4c7629b8`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9221、#9186、#9181、#8723、#7806、#6894、#5942、#5417、#5292、#5155 没有这样核对。
