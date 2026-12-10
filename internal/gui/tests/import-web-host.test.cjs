@@ -43,7 +43,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     if (await more.count()) await more.click();
     const row = page.locator('.row.agent[data-id="cindy"]');
     await row.scrollIntoViewIfNeeded();
-    const asked = page.waitForRequest((r) => r.url().includes("/api/open"));
+    // the answer, not the request: the handler has recorded the post by then (#9643)
+    const asked = page.waitForResponse((r) => r.url().includes("/api/open"));
     await row.locator(".ag-start").click();
     await asked;
     await new Promise((r) => setTimeout(r, 300));

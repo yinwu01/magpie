@@ -299,7 +299,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await settingsDrawn(page); // rows found are the ones that stay (#1659)
       await page.locator(".editor .prov-prefs #minimaxList").waitFor();
       assert.match(await page.locator("#minimaxCheckinSub").innerText(), /MiniMax Code/);
-      const saved = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/settings" && r.method() === "POST");
+      // the answer, not the request: the handler has recorded the post by then (#9643)
+      const saved = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings" && r.request().method() === "POST");
       const on = page.locator(".editor #minimaxCheckinSegs button").nth(1);
       await inEditor(page, on);
       const y = await scrolls(page);
@@ -373,7 +374,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.match(sub, /arno/);
       const box = await page.locator("#qoderCheckinRow").boundingBox();
       assert(box.width > 0 && box.x + box.width <= 440, "the row fits at 440px");
-      const saved = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/settings" && r.method() === "POST");
+      // the answer, not the request: the handler has recorded the post by then (#9643)
+      const saved = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings" && r.request().method() === "POST");
       // at 440x900 the switch can be below the editor's fold: brought into
       // sight first, then the click must leave the page where it was
       const on = page.locator(".editor #qoderCheckinSegs button").nth(1);

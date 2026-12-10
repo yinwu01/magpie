@@ -74,9 +74,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await box.locator(".mchips .mchip", { hasText: "Cold" }).click();
       await assert.doesNotReject(box.locator(".fbl .fbrow", { hasText: "Cold" }).waitFor());
       assert.deepEqual(await offered(box), ["agg/hot", "solo/s1"]);
-      const sent = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname.startsWith("/api/provider"));
+      // The answer, not the request: the route handler records the post and then
+      // answers it, and a request is seen before its handler has run (#9643).
+      const answered = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.startsWith("/api/provider"));
       await page.getByRole("button", { name: save[lang], exact: true }).click();
-      await sent;
+      await answered;
       assert.deepEqual(saved.at(-1).fallback, ["agg/cold"]);
       assert.deepEqual(errors, []);
     });

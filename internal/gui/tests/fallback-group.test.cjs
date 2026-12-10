@@ -94,9 +94,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.equal(await row.getAttribute("title"), null);
       // no coloured left-border accent on a group row
       assert.equal(await row.evaluate((e) => getComputedStyle(e).borderLeftWidth), "0px");
-      const sent = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname.startsWith("/api/provider"));
+      // The answer, not the request: the route handler records the post and then
+      // answers it, and a request is seen before its handler has run (#9643).
+      const answered = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.startsWith("/api/provider"));
       await page.getByRole("button", { name: W.save, exact: true }).click();
-      await sent;
+      await answered;
       assert.deepEqual(posts.at(-1).body.fallback, ["group/gone", "group/backup"]);
       assert.deepEqual(errors, []);
     });

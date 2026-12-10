@@ -118,7 +118,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await bar.waitFor();
       await row.locator(".pm-chip.up").waitFor();
       assert.equal(await row.locator("button.pm-up").count(), 1);
-      const askedUpdate = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/plugins/update");
+      // the answer, not the request: the handler has recorded the post by then (#9643)
+      const askedUpdate = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/plugins/update");
       await bar.locator("button.pm-up").click();
       await askedUpdate;
       assert.deepEqual(state.updates, [{ path: "/api/plugins/update", body: {} }]);

@@ -270,7 +270,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const on = row.locator(".segs button").nth(1);
       await inEditor(page, on);
       const y = await scrolls(page);
-      const saved = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/settings/plugin-checkin");
+      // the answer, not the request: the handler has recorded the post by then (#9643)
+      const saved = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/settings/plugin-checkin");
       await on.click();
       await saved;
       assert.deepEqual(asked, [["set", { provider: "fakeco", on: true }]]);
