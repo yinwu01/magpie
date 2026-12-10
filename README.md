@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-09 这一轮）
 
 每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue；例外：#8719 的提交同时对应 #8718，#7378 的提交同时对应 #6201。作者 yinwu01，提交里没有别的署名行。
-#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 19 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9181、#8726、#8723、#7906、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5292、#3943 还没有这样核对。
-每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 40 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+#7193 和 #8656 都改 `internal/usage/request_disk_key_test.go` 里 rowSourceKey 那一行：两个都取时，后取的那个会在这一行冲突，值按 TestRowSourceKeyMovesOnPurpose 报出的重新设。两张表里的提交，除 #8656 和之后加到表里的 20 个以外的 103 个（#7193 在内）依次 cherry-pick 到 `origin/main` `e51d58630a` 上的同一个分支，没有文本冲突；之后加的 #9284、#9273、#9272、#9245、#9181、#8726、#8723、#7906、#7805、#7370、#7294、#6894、#6890、#6373、#6027、#5834、#5801、#5417、#5292、#3943 还没有这样核对。
+每个提交的正文写了原因、改法、运行记录和没有试的部分。多数提交的运行记录有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 41 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明，做法在正文里。少数提交只有改前和改后两步。这一轮只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 新提交里有 13 个测试提交是同一种改动：把一个测试文件自己的 pageerror 监听换成 reader.cjs 的 recordNavigationErrors（WebKit 把被导航中断的 /api 读取报成 page error），做法和 main 上的 `c7c90e86f`、`23d031875` 相同：#9511、#9493、#9407、#9392、#9380、#9285、#9242、#9240、#9173、#9152、#9020、#8999、#8841。yetone 在 #9152 和 #9224 里写过，这一类更适合在共用的地方一次修掉。#9155 里列的第一种改法（一个共用的过滤，约 1960 个自己监听 pageerror 的测试文件改为使用它）覆盖的是同一批文件，那个决定还没有定；按那种改法做的话，这 13 个可以不取。
 
-## 这一轮的新提交（109 个）
+## 这一轮的新提交（110 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -114,6 +114,7 @@
 | [#6023](https://github.com/yetone/magpie/issues/6023) | TestListedByReadsAnIndex 的 8 KB 分配上限只在非 -race 运行中检查，-race 下不再因 sync.Pool 丢弃 regexp 匹配器而失败。 | [`eec79501`](https://github.com/yinwu01/magpie/commit/eec795017de067c27b8c54c0aac137ccfae6afb5) catalog tests: an ask's 8 KB bound holds outside -race (#6023)<br>分支 `fix/6023-race-alloc-bound` | 测试 |
 | [#5834](https://github.com/yetone/magpie/issues/5834) | usage-speed-all-models 测试按名称而不是位置点选时段，加了 24 小时时段后不再全红。 | [`624e5afd`](https://github.com/yinwu01/magpie/commit/624e5afd777b3ff16b3e7d7cbe73d0c132dce146) gui tests: usage-speed-all-models picks a period by its name (#5834)<br>分支 `fix/5834-period-by-name` | 测试 |
 | [#5801](https://github.com/yetone/magpie/issues/5801) | ctx-session-line 测试改为期待带窗口的点标签（如 96.1K of 512K (19%)），两个引擎都通过。 | [`b5a802f3`](https://github.com/yinwu01/magpie/commit/b5a802f3ce22a5f23a2fc745688cec70df78b0df) gui tests: ctx-session-line expects the windowed point label (#5801)<br>分支 `fix/5801-session-line-label` | 测试 |
+| [#5417](https://github.com/yetone/magpie/issues/5417) | provider-advanced-fold 的展开收起测试改为在第一次点击前包住 Element.prototype.animate、记录每段动画（做法是 issue 里写的，和 sidebar.test.cjs 对 #2950 的做法相同），不再在点击后单次采样 getAnimations()；机器繁忙、动画在采样前已播完时不再报“没有动画”。 失败是手工强制出来的；不强制时在这里没有出现或没有试，做法见提交正文。 | [`508062b1`](https://github.com/yinwu01/magpie/commit/508062b18c0184cadc61eac09637aa63ab939893) gui tests: Advanced's fold counts its plays as they are made (#5417)<br>分支 `fix/5417-fold-animate-count` | 测试 |
 | [#5292](https://github.com/yetone/magpie/issues/5292) | wheelTo 改为等控件进入某个 view 再滚动：控件在页面里但不在任何 .view 下时，viewOf 原来返回 ""，wheelTo 就去找 "#" 而报选择器错误；现在按原有的 50 次、每次 40ms 重看，始终不在 view 里时以 control not in a view 失败。issue 里建议在 viewOf 里对所有调用方都把 "" 当作还没好；这里只改了 wheelTo 这一路，reach 保持原样，因为对话框（#modal）里的控件本来就不在任何 view 里，reach 靠 "" 直接返回，它的调用方没有逐个核对。issue 里那一次失败没有复现，应用一侧的原因没有找到；失败是新加的 reader-wheelto 测试做出来的（控件先不在任何 view 里），main 的 reader.cjs 下 4 个用例全部失败，改后全部通过。 | [`47f61fac`](https://github.com/yinwu01/magpie/commit/47f61fac704a9c2d73bbd835eeff553dcbe62aa6) gui tests: wheelTo waits for its control to be in a view (#5292)<br>分支 `fix/5292-wheelto-empty-view` | 测试 |
 | [#5263](https://github.com/yetone/magpie/issues/5263) | traywindows 和 traycolumns 两个 Mac 托盘图片测试只在开启 cgo 时编译，darwin 交叉 vet 不再报 trayImagePNG 未定义。只核对了 vet 和 build 的结果；没有 Mac，两个测试本身没有运行。 替换之前贴在 issue 里的两个提交（分支 fix/5263-darwin-cgo-1128）：只保留两处 build 约束，守卫测试 TestNoCgoOnlyNamesWithoutCgo 没有保留。 | [`a0431288`](https://github.com/yinwu01/magpie/commit/a0431288f26a5f88903fa5eb4190d6abb16fb90d) gui: the tray image tests build only with cgo (#5263)<br>分支 `fix/5263-darwin-cgo-r2` | 测试 |
 | [#5255](https://github.com/yetone/magpie/issues/5255) | gui 包的测试在 TestMain 里调用 testenv.Offline，不再向 chatgpt.com 等外部地址发请求。 替换之前贴在 issue 里的三个提交（分支 fix/gui-offline）：这一版只有 gui 包；agent 包 main 已经处理，library 包的没有重做。 | [`53db04c9`](https://github.com/yinwu01/magpie/commit/53db04c96672023835d54e8a52179fe9a0224f0d) gui tests: off the network, chatgpt.com included (#5255)<br>分支 `fix/5255-gui-offline-r2` | 测试 |
@@ -171,4 +172,4 @@ git fetch https://github.com/yinwu01/magpie fix/9622-mistral-cancel-wait && git 
 | [#3579](https://github.com/yetone/magpie/issues/3579) | yetone | [`ef9cd2fd6`](https://github.com/yetone/magpie/commit/ef9cd2fd6) | ef9cd2fd6 已在 main（v0.1.2181 起）：托盘面板的 More in Plugins 打开 Discover。帖子里没有未回复的问题。 |
 | [#3492](https://github.com/yetone/magpie/issues/3492) | congee949 | [`a9154b170`](https://github.com/yetone/magpie/commit/a9154b170)、[`79d2379d6`](https://github.com/yetone/magpie/commit/79d2379d6) | a9154b170 已在 main（v0.1.2381 起）：额度读数返回时，打开的 provider 编辑弹窗不再重播动画。yetone 在帖子里说已合入，没有附带条件，帖子里没有未回复的问题。 |
 
-生成时 `origin/main` 在 `5d9c8e93e5`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9181、#8723、#6894、#5292 没有这样核对。
+生成时 `origin/main` 在 `5d9c8e93e5`，表里每个提交都核对过确实在 fork 的对应分支顶端。issue 是否还开着、main 上有没有标题带同一编号的提交：12-10 02:28Z 核对过（当时 main 在 `6a74547915`）；之后加的 #9284、#9181、#8723、#6894、#5417、#5292 没有这样核对。
