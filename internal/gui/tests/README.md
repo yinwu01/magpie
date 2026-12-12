@@ -1486,7 +1486,8 @@ English and Chinese.
 kiro-cli's own sign-in behind one of magpie's, then alone and first: its
 Remove is there both times, its title saying magpie only hides it and it
 shows again when Kiro signs in anew, and it posts login/forget; magpie's
-own account in use first has no Remove; in English and Chinese.
+own account in use first has the plain Remove, which forgets its sign-in
+(bcb4f8397); in English and Chinese.
 
 `saved-signedout-remove.test.cjs` shows Claude Code signed out with two
 accounts saved in magpie: the Providers line naming them has Remove, whose
