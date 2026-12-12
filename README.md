@@ -2,15 +2,16 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 1 个提交里 0 个改了产品代码，1 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+这一轮 2 个提交里 0 个改了产品代码，2 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 上一轮 yetone 指出的两点这一轮照做了：没有提交改 `rowSource`、`logSource` 列表里的文件（#8656）；没有提交改 `index.html` 加载的核心脚本（#6373 的体积预算）。只是让 Go 测试在高负载下多等一会儿的改动这一轮没有做。
 
-## 这一轮的新提交（1 个）
+## 这一轮的新提交（2 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
 | [#9643](https://github.com/yetone/magpie/issues/9643) | 六个测试文件里的七处读取改为等 POST 的回复之后再读测试自己记下的请求记录，不再在请求刚发出时读。原样的 main 上不强制时偶尔失败（40 个子测试里 1 个、80 个里 3 个）；把记录强制推迟 300ms 后七处都失败，改后都通过。 | [`4938b7f2`](https://github.com/yinwu01/magpie/commit/4938b7f226b398234904315a81f1b03c3cf163cc) gui tests: a post's record is read once the post is answered (#9643)<br>分支 `fix/9643-fallback-save-answered` | 测试 |
+| [#8725](https://github.com/yetone/magpie/issues/8725) | gateway-key-models 测试在 WebKit 滚轮滚动停下后再记录页面位置，不再误报打开菜单移动了页面。 | [`5f079e50`](https://github.com/yinwu01/magpie/commit/5f079e5082713bd68dc22bc1b05e4764619d038b) gui tests: gateway-key-models reads the page after WebKit's wheel stops (#8725)<br>分支 `fix/8725-menu-page-shift-r2` | 测试 |
 
 ## 12-09 那一页上还没合的提交（18 个）
 
