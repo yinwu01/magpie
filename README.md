@@ -2,11 +2,11 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 26 个提交里 16 个改了产品代码，10 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+这一轮 27 个提交里 17 个改了产品代码，10 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 上一轮 yetone 指出的两点这一轮照做了：没有提交改 `rowSource`、`logSource` 列表里的文件（#8656）；没有提交改 `index.html` 加载的核心脚本（#6373 的体积预算）。只是让 Go 测试在高负载下多等一会儿的改动这一轮没有做。
 
-## 这一轮的新提交（26 个）
+## 这一轮的新提交（27 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -25,6 +25,7 @@
 | [#6781](https://github.com/yetone/magpie/issues/6781) | 设置页每次重绘不再请求 /api/web-page 和 /api/remote，只在设置或网络分页显示、页面未在服务、HTTPS 开关变化时再请求。 | [`c9cb44b0`](https://github.com/yinwu01/magpie/commit/c9cb44b059d7172146b23b2f6ca35c3e3fac576d) gui: Settings draws don't ask Browser access and Another magpie again (#6781)<br>分支 `fix/6781-ask-once-r2` | 代码 |
 | [#6736](https://github.com/yetone/magpie/issues/6736) | npm 安装遇到 Bun 缓存条目缺文件时，magpie 会删掉该副本和缓存条目并重新下载一次，不再把缺入口文件的插件记为已安装。 | [`ce3482bd`](https://github.com/yinwu01/magpie/commit/ce3482bdfe9e581a1b5e8a81b32833318280d0dc) plugin: an npm add over a broken Bun cache entry is made again (#6736)<br>分支 `fix/6736-npm-cache-entry` | 代码 |
 | [#6542](https://github.com/yetone/magpie/issues/6542) | 从同步表单的预览点“保存并同步”时，只在计划与预览一致时保存并同步，否则什么都不保存并提示重新预览。 | [`458266c4`](https://github.com/yinwu01/magpie/commit/458266c48d80dc87df1192fafc045cb9432d0635) sync: Save and sync from the form's preview runs only the sync it showed (#6542)<br>分支 `fix/6542-preview-save-sync` | 代码 |
+| [#6517](https://github.com/yetone/magpie/issues/6517) | Usage 页两个图表右上角的数字现在标明是单小时、单日或单周最高，不再像总量。 | [`16744b76`](https://github.com/yinwu01/magpie/commit/16744b76c30b0f4fdb35b2f428a8aa53855dd8c9) usage: the charts' top number says it is the busiest hour, day or week (#6517)<br>分支 `fix/6517-usage-peak-label` | 代码 |
 | [#6504](https://github.com/yetone/magpie/issues/6504) | 用户在 provider 的模型列表里取消勾选某个模型后，Codex 的 [agents] default_subagent_model 和 [memories] 两个模型也随 model 一起换到该 provider 的第一个已选模型。 | [`4e80d323`](https://github.com/yinwu01/magpie/commit/4e80d323f9f90d543334f6938566667ec8b79084) codex: config.toml's subagent and memory models leave an unchecked model (#6504)<br>分支 `fix/6504-unpicked-subagent` | 代码 |
 | [#9802](https://github.com/yetone/magpie/issues/9802) | phone-more-all 按顺序核对 Library 在有 agent 时的 13 个标签（含 context-mode），不再要求 12 个。 | [`bbe93b15`](https://github.com/yinwu01/magpie/commit/bbe93b15a89cf9bb10e29cc40bdb82b5796cbea2) gui tests: phone-more-all expects the Library's 13 tabs with an agent (#9802)<br>分支 `fix/9802-library-tab-count` | 测试 |
 | [#9801](https://github.com/yetone/magpie/issues/9801) | own-signin-remove 的“排在另一个后面”用例现在按 bcb4f8397 的设计，期望 magpie 的首个在用账号有“移除”按钮；tests/README.md 对应条目同步。 | [`3bfa7eee`](https://github.com/yinwu01/magpie/commit/3bfa7eee1f6d49dc9cde17e642d17eb7fb464b9c) gui tests: own-signin-remove expects Remove on magpie's first account (#9801)<br>分支 `fix/9801-own-signin-remove` | 测试 |
