@@ -819,13 +819,17 @@ func keepsFlag(t *Target) bool { return slashAgent(t) || baseID(t) == "claude" }
 // Code's). A dsh whose ~/.dsh/skills is Claude Code's folder (xiall on X)
 // gets its stubs there, Claude Code being the only other reader; each of
 // the two agents' syncs asks the same, so neither takes out the other's
-// stubs (routerDir, and so stubsDir, is the real folder's).
+// stubs (routerDir, and so stubsDir, is the real folder's). A folder
+// Claude Code reads gets no stub under a name it keeps for its own
+// (claudeReserved): it drops such a skill and warns of it at every start
+// (#9702), and the skill stays listed in the router.
 func slashFor(t *Target, all []*Target, sharers []string, routed map[string]bool) map[string]bool {
 	if len(routed) == 0 || !keepsFlag(t) {
 		return nil
 	}
 	owners := append([]string{t.Agent.ID}, sharers...)
 	typed := slashAgent(t)
+	claudeReads := baseID(t) == "claude"
 	for _, o := range all {
 		if o == t || o.Skills == "" {
 			continue
@@ -841,12 +845,18 @@ func slashFor(t *Target, all []*Target, sharers []string, routed map[string]bool
 		if own && slashAgent(o) {
 			typed = true
 		}
+		if baseID(o) == "claude" {
+			claudeReads = true
+		}
 	}
 	if !typed {
 		return nil
 	}
 	out := map[string]bool{}
 	for n := range routed {
+		if claudeReads && claudeReserved[strings.ToLower(n)] {
+			continue
+		}
 		if m, _ := readMeta(skillDir(n)); m.Typed == nil || *m.Typed {
 			out[n] = true
 		}

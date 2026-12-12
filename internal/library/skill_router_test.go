@@ -480,6 +480,94 @@ func TestSkillRouterSlashDshInClaudeFolder(t *testing.T) {
 	}
 }
 
+// A dsh whose ~/.dsh/skills is Claude Code's skills folder gets no stub
+// under a name Claude Code keeps for its own built-in skills (ship,
+// steward, computer-use): Claude Code drops such a skill and warns of it
+// at every start (#9702, the sibling of #8902's command stubs). The
+// router still lists it, the other skills keep their stubs, and a dsh
+// with a folder of its own still gets the stub.
+func TestSkillRouterNoReservedStubInClaudeFolder(t *testing.T) {
+	h := sandbox(t)
+	for _, b := range []string{"opencode", "deveco", "crush"} {
+		os.Remove(filepath.Join(h, "bin", b))
+		os.Remove(filepath.Join(h, "bin", b+".exe"))
+	}
+	for _, d := range []string{"opencode", "deveco"} {
+		if err := os.RemoveAll(filepath.Join(h, ".config", d)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	claudeDir := filepath.Join(h, ".claude", "skills")
+	if err := os.MkdirAll(claudeDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(h, ".dsh", "skills")
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(claudeDir, dir); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	src := filepath.Join(h, "src")
+	names := []string{"neat-freak", "ship", "steward"}
+	for _, n := range names {
+		skill(t, filepath.Join(src, n), n, "Use the "+n+" skill")
+	}
+	ok(t)(InstallSkills(src, names, []string{"claude", "dsh"}))
+	ok(t)(SetSkillRouter(true))
+	if !stubOf(filepath.Join(dir, "neat-freak")) {
+		t.Fatal("dsh reading Claude Code's folder: no stub of neat-freak")
+	}
+	for _, n := range names[1:] {
+		if _, err := os.Lstat(filepath.Join(claudeDir, n)); err == nil {
+			t.Errorf("Claude Code's folder has an entry %s, a name it keeps for its own", n)
+		}
+		if _, err := os.Stat(filepath.Join(stubsDir(dir), n)); err == nil {
+			t.Errorf("a stub of %s is left in the stubs' folder", n)
+		}
+	}
+	md := read(t, filepath.Join(dir, RouterSkill, "SKILL.md"))
+	for _, n := range names {
+		if !strings.Contains(md, "## "+n) {
+			t.Errorf("the router no longer lists %s:\n%s", n, md)
+		}
+	}
+	if r := ok(t)(Sync()); len(r.Changed) != 0 || len(r.Problems) != 0 {
+		t.Fatalf("a second sync: changed %v, problems %+v", r.Changed, r.Problems)
+	}
+
+	// a stub of ship placed before this guard is taken out on the next sync
+	old := filepath.Join(stubsDir(dir), "ship")
+	write(t, filepath.Join(old, "SKILL.md"), stubText("ship", meta{Description: "Use the ship skill"}, filepath.Join(skillDir("ship"), "SKILL.md")))
+	os.Remove(filepath.Join(dir, "ship"))
+	if err := dirLink(old, filepath.Join(dir, "ship")); err != nil {
+		t.Fatal(err)
+	}
+	if !stubOf(filepath.Join(dir, "ship")) {
+		t.Fatal("the planted old stub isn't taken for magpie's")
+	}
+	ok(t)(Sync())
+	if _, err := os.Lstat(filepath.Join(claudeDir, "ship")); err == nil {
+		t.Error("the old stub of ship stayed in Claude Code's folder after sync")
+	}
+	if _, err := os.Stat(old); err == nil {
+		t.Error("the old stub's folder stayed after sync")
+	}
+
+	// dsh given a folder of its own: Claude Code doesn't read it, and the
+	// stub of ship is there to type it by
+	if err := os.Remove(dir); err != nil {
+		t.Fatal(err)
+	}
+	ok(t)(Sync())
+	if !stubOf(filepath.Join(dir, "ship")) {
+		t.Error("dsh in a folder of its own: no stub of ship")
+	}
+	if _, err := os.Lstat(filepath.Join(claudeDir, "ship")); err == nil {
+		t.Error("Claude Code's folder has an entry ship")
+	}
+}
+
 // Unticked from every skill the router listed, the agent's entry goes.
 func TestSkillRouterLastSkillUnticked(t *testing.T) {
 	h := sandbox(t)
