@@ -2,11 +2,11 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 31 个提交里 21 个改了产品代码，10 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+这一轮 34 个提交里 21 个改了产品代码，13 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 上一轮 yetone 指出的两点这一轮照做了：没有提交改 `rowSource`、`logSource` 列表里的文件（#8656）；没有提交改 `index.html` 加载的核心脚本（#6373 的体积预算）。只是让 Go 测试在高负载下多等一会儿的改动这一轮没有做。
 
-## 这一轮的新提交（31 个）
+## 这一轮的新提交（34 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -31,6 +31,9 @@
 | [#6504](https://github.com/yetone/magpie/issues/6504) | 用户在 provider 的模型列表里取消勾选某个模型后，Codex 的 [agents] default_subagent_model 和 [memories] 两个模型也随 model 一起换到该 provider 的第一个已选模型。 | [`4e80d323`](https://github.com/yinwu01/magpie/commit/4e80d323f9f90d543334f6938566667ec8b79084) codex: config.toml's subagent and memory models leave an unchecked model (#6504)<br>分支 `fix/6504-unpicked-subagent` | 代码 |
 | [#6372](https://github.com/yetone/magpie/issues/6372) | 在 Codex 设置里选记忆模型后，Agents 页面不再上移：上下文窗口那一行和重绘同时画出（Chromium 原先上移 80 到 112px）。 | [`98734a03`](https://github.com/yinwu01/magpie/commit/98734a03d5ebc6617a6aebe093965e8a9c5e6c74) agents: picking Codex's memories model keeps the page in place (#6372)<br>分支 `fix/6372-memories-pick-scroll` | 代码 |
 | [#6308](https://github.com/yetone/magpie/issues/6308) | VS Code 和 Copilot (JetBrains) 里手动改过的 maxOutputTokens 在同步后保留，直到用户在 magpie 里设置 Max output。 | [`1b2e51e4`](https://github.com/yinwu01/magpie/commit/1b2e51e4e1a681458f3ebfe22527911de5146ea4) agent: VS Code and Copilot (JetBrains) keep a max output typed by hand (#6308)<br>分支 `fix/6308-output-kept-editors` | 代码 |
+| [#9942](https://github.com/yetone/magpie/issues/9942) | library-subagents 在点文件路径前先按一下表头，放开被聚焦的 Name 字段对滚动的固定，WebKit 下点击不再被挡。 | [`a6344964`](https://github.com/yinwu01/magpie/commit/a634496499281afd752fc8f0438852ecb9035019) gui tests: library-subagents lets the held Name field go before a click (#9942)<br>分支 `fix/9942-subagent-path-bar` | 测试 |
+| [#9824](https://github.com/yetone/magpie/issues/9824) | routing-keys-fold 在断言前等已答完的 agnes-key-09 行熄灭，不再在同一帧前读到残留的 on。 | [`fe8c5421`](https://github.com/yinwu01/magpie/commit/fe8c542197ee5e785e393dbce74d3cff81e91107) gui tests: routing-keys-fold waits for the done key to go dark (#9824)<br>分支 `fix/9824-keys-fold-light` | 测试 |
+| [#9808](https://github.com/yetone/magpie/issues/9808) | skill-repo-groups 测试按 #8796 的短名期望 gitlab 分组标题为 me/review，两个引擎都通过。 | [`b99a8d4e`](https://github.com/yinwu01/magpie/commit/b99a8d4ecc268e9a6dcd9f6c4ca1db11b81ce000) gui tests: skill-repo-groups expects a gitlab group's short heading (#9808)<br>分支 `fix/9808-skill-repo-groups` | 测试 |
 | [#9802](https://github.com/yetone/magpie/issues/9802) | phone-more-all 按顺序核对 Library 在有 agent 时的 13 个标签（含 context-mode），不再要求 12 个。 | [`bbe93b15`](https://github.com/yinwu01/magpie/commit/bbe93b15a89cf9bb10e29cc40bdb82b5796cbea2) gui tests: phone-more-all expects the Library's 13 tabs with an agent (#9802)<br>分支 `fix/9802-library-tab-count` | 测试 |
 | [#9801](https://github.com/yetone/magpie/issues/9801) | own-signin-remove 的“排在另一个后面”用例现在按 bcb4f8397 的设计，期望 magpie 的首个在用账号有“移除”按钮；tests/README.md 对应条目同步。 | [`3bfa7eee`](https://github.com/yinwu01/magpie/commit/3bfa7eee1f6d49dc9cde17e642d17eb7fb464b9c) gui tests: own-signin-remove expects Remove on magpie's first account (#9801)<br>分支 `fix/9801-own-signin-remove` | 测试 |
 | [#9794](https://github.com/yetone/magpie/issues/9794) | cli-update-admin 的 needs_admin 夹具带上 via: "npm"，与真实接口一致，被拒的更新提示 npm 的建议，两个引擎都通过。 | [`fd9ffd14`](https://github.com/yinwu01/magpie/commit/fd9ffd14415470a45416e4199b8e9140c5ffb5f9) gui tests: cli-update-admin's declined update gets npm's advice (#9794)<br>分支 `fix/9794-admin-fixture-via` | 测试 |
