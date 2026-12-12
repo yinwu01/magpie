@@ -188,7 +188,7 @@
       taggedErr = e.message || String(e);
       taggedKind = "";
       taggedMissing = 0;
-      tagged = tagged || [];
+      tagged ||= [];
     }
   }
   // the list read some time ago, at once; when the server is reading a
@@ -1143,7 +1143,7 @@
     iload();
     const scroll = page.scrollTop;
     // the body is made once, so the GitHub section's field stays in the page
-    body = body || el("div", "lib-body pm-body");
+    body ||= el("div", "lib-body pm-body");
     replaceKeeping(page, [head(), body]);
     shelfKept = false;
     drawBody();
@@ -1206,7 +1206,7 @@
       if (window.pmGlide) out.push(pmGlide.room(kindPick, page));
       out.push(manual(), footer());
       if (mine?.registry) {
-        out.push(regBox = regBox || el("div", "pm-registry"));
+        out.push(regBox ||= el("div", "pm-registry"));
         import("./registry.js").then(() => pmRegistry(regBox, mine, askNPM), statusTErr);
       }
       const at = shelfInSight();
@@ -1230,7 +1230,6 @@
     // tagged repository npm has), not where a repository's package.json
     // only names it (#3685)
     const known = new Set([...listings.map((l) => l.package), ...(tagged || []).map((l) => l.package)]);
-    const ls = all;
     const box = el("section", "pm-sec");
     const h = el("div", "pm-sechead");
     h.append(el("h3", "", t("On npm")), el("span", "", t("OpenCode plugins and pi packages anyone published — read what one does before you install it")));
@@ -1240,7 +1239,7 @@
     else if (hits.error) box.append(el("p", "pm-note bad", hits.error));
     else {
       const list = hits.list.filter((x) => !known.has(x.package));
-      if (!list.length) box.append(el("p", "pm-note", ls.length ? t("Nothing else on npm") : t("No plugin called “{q}”", { q: query.trim() })));
+      if (!list.length) box.append(el("p", "pm-note", all.length ? t("Nothing else on npm") : t("No plugin called “{q}”", { q: query.trim() })));
       box.append(cardGrid(list.map((x) => ({ package: x.package, name: x.package, npm: x }))));
     }
     out.push(box);
@@ -1270,34 +1269,35 @@
     return box;
   }
 
-  // a package or a folder the market doesn't list
+  // a package or a folder the market doesn't list. The form, its row (its
+  // last child) and its field are made once and drawn again in place: the
+  // page is drawn again as its parts come in (GitHub's list, npm's
+  // answers, the counts), and a field made anew, or taken out of the page
+  // for a moment, lost what was typed in it, so Install sent nothing and
+  // said nothing (#8722). A name installed is cleared; one that failed
+  // stays, to be put right.
   function manual() {
-    const box = el("form", "pm-manual");
-    box.append(el("span", "pm-mlabel", t("Have one in mind?")));
-    const spec = el("input", "pm-minput");
+    const box = manual.box ||= el("form", "pm-manual");
+    const spec = manual.spec ||= Object.assign(el("input", "pm-minput"), { spellcheck: false, autocomplete: "off", onkeydown: (ev) => ev.stopPropagation() });
     spec.placeholder = t("npm package, GitHub repo (github:owner/repo) or a folder");
-    spec.spellcheck = false;
-    spec.autocomplete = "off";
     spec.setAttribute("aria-label", t("Plugin"));
-    spec.onkeydown = (ev) => ev.stopPropagation();
-    const go = el("button", "pm-act primary", t("Install"));
+    spec.disabled = busy.has("+");
+    const go = el("button", "pm-act primary", spec.disabled ? t("Installing…") : t("Install"));
     go.type = "submit";
     go.disabled = busy.size > 0;
-    if (busy.has("+")) { go.textContent = t("Installing…"); spec.disabled = true; }
     box.onsubmit = async (ev) => {
       ev.preventDefault();
       const s = spec.value.trim();
       if (!s || busy.size || !await replaceOK(s, true)) return;
-      act("+", "add", { spec: s }, () => status(t("{name} is installed", { name: s }), "ok"));
+      act("+", "add", { spec: s }, () => { spec.value = ""; status(t("{name} is installed", { name: s }), "ok"); });
     };
     // the field and what acts on it wrap as one: when the row is too narrow
     // (a phone's 44px controls, gandli on X) the label goes above them,
-    // never Install alone onto a row of its own
-    const row = box.appendChild(el("span", "pm-mrow", spec));
-    // a folder is picked, not typed, where magpie can show the system's
-    // picker (`magpie web` can't, and the market says so)
-    if (mine?.picker) row.append(browse(spec, go));
-    row.append(go);
+    // never Install alone onto a row of its own. A folder is picked, not
+    // typed, where magpie can show the system's picker (`magpie web`
+    // can't, and the market says so)
+    replaceKeeping(box, [el("span", "pm-mlabel", t("Have one in mind?")), box.lastChild || el("span", "pm-mrow")]);
+    replaceKeeping(box.lastChild, [spec, ...mine?.picker ? [browse(spec, go)] : [], go]);
     return box;
   }
 

@@ -115,6 +115,9 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await manual.locator("button", { hasText: new RegExp("^" + w.install + "$") }).click();
         await page.waitForFunction(() => !!document.querySelector("#view-plugins .pm-minput"));
         assert.deepEqual(asked.find(([k]) => k === "add")[1], { spec: FOLDER });
+        // once it is installed the field is empty again: it is kept
+        // through the page's draws (#8722), so the install clears it
+        await page.waitForFunction(() => document.querySelector("#view-plugins .pm-minput").value === "");
 
         // Installed: the folder's own name, its page from the folder's README
         await view.page().locator(":is(.lib-tabs .opt, .nav-s):visible", { hasText: w.tab === "Plugins" ? "Installed" : "已安装" }).click();

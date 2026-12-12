@@ -48,7 +48,7 @@ const CF502 = CF524.replace("524: A timeout occurred", "502: Bad gateway");
 
 const PKG = "@magpie-community/opencode-zed-auth";
 
-function server(lang, answer) {
+function server(lang, answer, github) {
   const market = { listings: [], state: { bun: true, bunVersion: "1.3.0", plugins: [], picker: false } };
   return async (route) => {
     const url = new URL(route.request().url());
@@ -64,6 +64,7 @@ function server(lang, answer) {
     if (url.pathname === "/api/plugins/market") return json(market);
     if (url.pathname === "/api/plugins/search") return json({ hits: [] });
     if (url.pathname === "/api/plugins/add") return route.fulfill(answer);
+    if (url.pathname === "/api/plugins/github") return github.then(() => json({ repos: [] }));
     if (url.pathname.startsWith("/api/")) return json({});
     if (!/^\/[\w./-]*$/.test(url.pathname) || url.host !== "magpie.test") return route.fulfill({ status: 404, body: "" });
     const file = path.join(assets, url.pathname === "/" ? "index.html" : url.pathname);
@@ -103,11 +104,19 @@ async function installOnce(browser, lang, answer) {
   page.setDefaultNavigationTimeout(60000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.route("**/*", server(lang, answer));
+  // GitHub's list comes after the name is typed, as a slow machine or a
+  // first look has it, and the page is drawn again with it: the name is
+  // still there for Install (#8722)
+  let listed;
+  await page.route("**/*", server(lang, answer, new Promise((r) => listed = r)));
   await page.goto("http://magpie.test/?view=plugins");
   const manual = page.locator("#view-plugins .pm-manual");
   await manual.waitFor();
   await manual.locator(".pm-minput").fill(PKG);
+  const github = page.waitForResponse("**/api/plugins/github");
+  listed();
+  await (await github).finished();
+  await page.evaluate(() => new Promise(requestAnimationFrame));
   await manual.locator("button", { hasText: new RegExp("^" + L[lang].install + "$") }).click();
   const s = page.locator("#status.err");
   await s.waitFor();
