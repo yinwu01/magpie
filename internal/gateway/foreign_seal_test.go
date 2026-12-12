@@ -831,6 +831,9 @@ func TestForeignSealedItemsAfterAColdSwitch(t *testing.T) {
 				if err := provider.SetRouting("codex", provider.Ordered); err != nil {
 					t.Fatal(err)
 				}
+				// set up before the conversation, which is backdated past
+				// this save: its reroute (#6718) is no change it saw
+				provider.ForgetReorders()
 				up := &accountSealer{stream: refusal.stream}
 				up.on(t)
 				if on.model == "group/g" {

@@ -44,7 +44,8 @@ func parseReorders(b []byte) (map[string]int64, error) {
 }
 
 // NoteReordered records that the user just changed which of provider id's
-// accounts goes first (a drag in the pool, Make first, the CLI), so a
+// accounts goes first (a drag in the pool, Make first, the CLI, a save
+// that changes its Routing), so a
 // conversation it last answered before that is routed anew at its next
 // turn (the gateway's affine) instead of staying with the account the user
 // moved down. It is kept in account-reorders.json too, for a gateway in

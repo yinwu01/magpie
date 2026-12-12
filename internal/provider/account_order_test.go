@@ -271,3 +271,63 @@ func TestReorderReachesAnotherProcess(t *testing.T) {
 		t.Errorf("the half-written file kept aside: %q, %v", b, err)
 	}
 }
+
+// #6718: a change of the routing over a provider's keys saved in another
+// process (`magpie provider set <id> routing=` saves in the CLI's own; the
+// GUI's route action is SetRouting) is found by the running gateway as a
+// reorder is. A new provider, which no conversation has been on, and a
+// save that leaves the routing as it was note none.
+func TestRoutingChangeReachesAnotherProcess(t *testing.T) {
+	testenv.SetHome(t, t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Cleanup(ForgetReorders)
+	p := Provider{ID: "routed-elsewhere", Name: "Elsewhere", Chat: "https://example.invalid/v1", Key: "one", Keys: []KeyAccount{{Key: "two"}}, Routing: Ordered}
+	if err := Save(p); err != nil {
+		t.Fatal(err)
+	}
+	p.Name = "Elsewhere 2"
+	if err := Save(p); err != nil {
+		t.Fatal(err)
+	}
+	reorderedAt.Clear()
+	if at := ReorderedAt(p.ID); !at.IsZero() {
+		t.Fatalf("saved new, then renamed: reordered at %v, want the zero time", at)
+	}
+	before := time.Now()
+	if err := SetRouting(p.ID, Drain); err != nil {
+		t.Fatal(err)
+	}
+	reorderedAt.Clear() // what the gateway's own process holds: nothing
+	if at := ReorderedAt(p.ID); at.Before(before) {
+		t.Errorf("routing changed in the other process: reordered at %v, want after %v", at, before)
+	}
+}
+
+// #6718: a signed-in account with no providers.json entry yet is on
+// Smart, the routing it is built with. Its first save that moves it off
+// Smart (Use before expiry from the route action) counts as a reorder
+// too, and one that keeps Smart notes none.
+func TestNeverSavedAccountsRoutingChangeIsNoted(t *testing.T) {
+	for _, c := range []struct {
+		to   string
+		want bool
+	}{{Drain, true}, {Rotate, true}, {"", false}} {
+		t.Run("to "+c.to, func(t *testing.T) {
+			home := t.TempDir()
+			testenv.SetHome(t, home)
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			t.Setenv("XDG_CACHE_HOME", t.TempDir())
+			t.Cleanup(ForgetReorders)
+			codexSignedIn(t, home)
+			ForgetReorders()
+			before := time.Now()
+			if err := SetRouting("codex", c.to); err != nil {
+				t.Fatal(err)
+			}
+			if got := !ReorderedAt("codex").Before(before); got != c.want {
+				t.Errorf("Smart to %q on a never-saved account: noted %v, want %v", c.to, got, c.want)
+			}
+		})
+	}
+}

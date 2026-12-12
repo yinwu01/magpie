@@ -70,6 +70,9 @@ func TestClaudeConversationKeepsItsAccountsCache(t *testing.T) {
 	if err := provider.Save(*p); err != nil {
 		t.Fatal(err)
 	}
+	// set up before any conversation, which age backdates past this
+	// save: its reroute (#6718) is no change the conversation saw
+	provider.ForgetReorders()
 	s := New()
 	t.Cleanup(s.subscription.abortAll)
 	h := s.Handler()

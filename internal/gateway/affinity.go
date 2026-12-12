@@ -893,7 +893,8 @@ func affineAt(key, scope, mode string, rotate, spread, inOrder, hoursOver bool, 
 		// conversation was last answered: the order they chose counts at
 		// its next turn, whatever the old answerer cached (Richyisaflower
 		// on X: B moved above A, the conversation went on to A); or
-		// changed the group's routing (#6708). Session and Strict, the
+		// changed the routing over that provider's keys or accounts
+		// (#6718), or the group's routing (#6708). Session and Strict, the
 		// user's own, and a turn under way keep it
 		had = false
 	}
@@ -2144,7 +2145,8 @@ func cacheHolds(st stick, p provider.Provider) bool {
 }
 
 // reorderedSince: the user changed the order of the accounts of the
-// provider that last answered st after it did. Only that provider's
+// provider that last answered st after it did, or its Routing (a save
+// that changes it notes a reorder, #6718). Only that provider's
 // reorder counts: one of another provider's moves no conversation here.
 // reroutedSince says whether the user changed the routing of the group
 // scope is (Group.RoutedAt) after the conversation was last answered: the

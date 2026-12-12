@@ -1846,9 +1846,20 @@ func save(p Provider, picked bool) error {
 	i := slices.IndexFunc(f.Providers, func(q Provider) bool { return q.ID == p.ID })
 	var was *Provider
 	var hadCards []string // its keys' cards, before f.Providers[i] is p
+	// whether the save changes the routing over its keys or accounts,
+	// read before f.Providers[i] is p
+	rerouted := false
 	if i >= 0 {
 		was = &f.Providers[i]
 		hadCards = keyCardsSaved(*was)
+		rerouted = was.Routing != p.Routing
+	} else {
+		// a signed-in account never saved before had the routing it is
+		// built with (Smart): its first save that changes it counts too
+		all := sharedAll()
+		if j := slices.IndexFunc(all, func(q Provider) bool { return q.ID == p.ID }); j >= 0 {
+			rerouted = all[j].Routing != p.Routing
+		}
 	}
 	p.Models, p.Delisted = goneKeptAside(p, was)
 	p.PickedFrom = listedWith(p, was, picked)
@@ -1877,6 +1888,12 @@ func save(p Provider, picked bool) error {
 	}
 	if err := store(f); err != nil {
 		return err
+	}
+	if rerouted {
+		// a routing the user just chose over its keys or accounts counts
+		// at a conversation's next turn, as a reorder does: kept on disk,
+		// the CLI's change reaches the running gateway too (#6718)
+		NoteReordered(p.ID)
 	}
 	if was != nil && !slices.Equal(hadCards, keyCardsSaved(p)) {
 		// its keys' plan and balance cards are read again in full next
