@@ -16,7 +16,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { watchSettingsReads, openAgentSettings } = require("./reader.cjs");
+const { watchSettingsReads, openAgentSettings, scrollStill } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const models = [{ value: "gpt-5.5", label: "GPT-5.5", ref: "openai/gpt-5.5" }, { value: "gpt-5.4-mini", label: "GPT-5.4 mini", ref: "openai/gpt-5.4-mini" }];
@@ -129,6 +129,9 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         const top = () => pick.evaluate((e) => e.getBoundingClientRect().top);
         for (let i = 0; i < 60 && (await top()) > 200; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(30); }
+        // read where the wheel lands: WebKit on Linux was still a few px
+        // short of the bottom here, and landed there after the pick
+        await scrollStill(page.locator("#view-agents"));
         const before = await view(page);
         assert(before > 0, "the agents list must scroll to the row");
 

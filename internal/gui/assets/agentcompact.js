@@ -395,12 +395,16 @@ window.compactOwnLines = function (box, s) {
   }
 };
 
-// Its own context windows come in the same sheet, last (agentwindow.js).
+// Its own context windows come in the same sheet, after its own rows
+// (agentwindow.js), drawn with them once loaded (modDraw): each pick
+// redraws the Agents page, and a row drawn a moment later left the page
+// shorter for a frame, so Chromium scrolled it up by the row's height
+// (#6372).
 window.agentCompactFill = function (list, a, ids) {
   if (ids.includes("fullContextRow")) compactFill(list, a);
   for (const f of a.own || []) if (f.setting && !f.setting.advanced) list.append(settingRow(a, f));
   ownFieldsFold(list, a);
-  if (a.fields.length) import("./agentwindow.js").then(() => agentWindowFill(list, a), () => {});
+  if (a.fields.length) modDraw("agentWindowFill", () => import("./agentwindow.js"), () => agentWindowFill(list, a));
 };
 
 // drawCodexAsync: Codex's background compaction (#2490), Settings' row
