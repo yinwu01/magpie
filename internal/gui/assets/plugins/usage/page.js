@@ -1327,7 +1327,10 @@ function renderUsage() {
     const last = i === n - 1 && (n - 1) % every >= every / 2;
     labels.append(el("span", "", i % every === 0 || last ? dayOf(p) : ""));
   });
-  chart.append(el("div", "peak", fmtN(peak)), bars, labels);
+  // the bars' scale, the busiest bucket, said as that: bare, it read as a
+  // total (#6517)
+  const busiest = u.bucket === "hour" ? "busiest hour {n}" : u.bucket === "week" ? "busiest week {n}" : "busiest day {n}";
+  chart.append(el("div", "peak", u.series.some(usageTokens) ? t(busiest, { n: fmtN(peak) }) : ""), bars, labels);
   fitChartLabels();
 
   const total = Math.max(1, usageTokens(u));
@@ -5942,6 +5945,9 @@ function renderSessChart(chart, st, used, ov, acts) {
     buckets.push(b);
   }
   const peak = Math.max(metric === "cost" ? 0.001 : 1, ...buckets.map(value));
+  // the bars' scale, said as the busiest day's (week's), on a first draw
+  // and a quiet one alike; a range with nothing in it shows none (#6517)
+  const peakText = buckets.some(value) ? t(step === 7 ? "busiest week {n}" : "busiest day {n}", { n: show(peak) }) : "";
   const fill = (bar, b) => {
     const [top, low] = bar.children;
     if (metric === "tokens") {
@@ -5954,14 +5960,14 @@ function renderSessChart(chart, st, used, ov, acts) {
     bar.title = tip(b, step === 7 ? t("week of {label}", { label }) : label);
   };
   if (same) {
-    chart.querySelector(".sess-chart-head .peak").textContent = show(peak);
+    chart.querySelector(".sess-chart-head .peak").textContent = peakText;
     const bars = chart.querySelectorAll(".bars > .bar");
     buckets.forEach((b, i) => fill(bars[i], b));
     return;
   }
   chart.replaceChildren();
   chart.classList.remove("cal");
-  drawHead().append(el("span", "peak", show(peak)));
+  drawHead().append(el("span", "peak", peakText));
   const bars = el("div", "bars");
   const labels = el("div", "labels");
   const k = buckets.length;

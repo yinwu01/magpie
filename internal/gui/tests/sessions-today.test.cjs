@@ -8,7 +8,9 @@
 // title today's numbers as they are now. A metric picked after that draws
 // the numbers now in, not those of the first draw. The API is faked here,
 // with today's usage growing at each read; the fifteen seconds are the page
-// clock's, run forward.
+// clock's, run forward. The number over the bars is their scale, the
+// busiest day's tokens, and says so on the first draw and after each read
+// again, not as a bare number read as a total (#6517).
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -58,8 +60,8 @@ function serve(lang, reads) {
 }
 
 const want = {
-  en: { day: new Date(today + "T12:00:00Z").toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }), tokens: (n) => `${(1.1 * n).toFixed(1).replace(/\.0$/, "")}M tokens`, output: "Output tokens" },
-  zh: { day: new Date(today + "T12:00:00Z").toLocaleDateString("zh-CN", { month: "short", day: "numeric", timeZone: "UTC" }), tokens: (n) => `${(1.1 * n).toFixed(1).replace(/\.0$/, "")}M token`, output: "输出 Token" },
+  en: { day: new Date(today + "T12:00:00Z").toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" }), tokens: (n) => `${(1.1 * n).toFixed(1).replace(/\.0$/, "")}M tokens`, output: "Output tokens", peak: (n) => `busiest day ${Math.max(2.2, 1.1 * n).toFixed(1).replace(/\.0$/, "")}M` },
+  zh: { day: new Date(today + "T12:00:00Z").toLocaleDateString("zh-CN", { month: "short", day: "numeric", timeZone: "UTC" }), tokens: (n) => `${(1.1 * n).toFixed(1).replace(/\.0$/, "")}M token`, output: "输出 Token", peak: (n) => `单日最高 ${Math.max(2.2, 1.1 * n).toFixed(1).replace(/\.0$/, "")}M` },
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
@@ -82,6 +84,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const last = bars.last();
       const title = () => last.getAttribute("title");
       const w = want[lang];
+      const peak = async () => (await page.locator("#sessChart .sess-chart-head .peak").textContent()).trim();
 
       await t.test("today is the last bar, its usage in its title", async () => {
         const n = reads.n;
@@ -89,6 +92,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         const tt = await title();
         assert(tt.startsWith(w.day + " · "), tt);
         assert(tt.includes(w.tokens(n)), tt);
+        assert.equal(await peak(), w.peak(n));
       });
 
       await t.test("read again while hovered, the bar stays, its title today's now", async () => {
@@ -108,6 +112,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert(tt.startsWith(w.day + " · "), tt);
         const h = await last.locator("i.in").evaluate((e) => parseFloat(e.style.height));
         assert(h > 0, "today's bar is empty");
+        assert.equal(await peak(), w.peak(reads.n), "the scale after the read again");
         assert.equal(await page.evaluate(() => document.scrollingElement.scrollTop), top);
       });
 
