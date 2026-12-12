@@ -2,11 +2,11 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。例外：#6372 和下表的 #6373 改 agentcompact.js 的同一条语句，取了一个之后另一个要手工合并。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 42 个提交里 27 个改了产品代码，15 个只改测试；41 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 2 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
+这一轮 43 个提交里 28 个改了产品代码，15 个只改测试；42 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 2 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
 
 上一轮有两个提交因为下面两点没有合（yetone 写在 #8656 和 #6373 里），这一轮避开了：没有提交改 `rowSource`、`logSource` 列表里的文件；改到核心脚本的 #8722 在正文里写了 `TestCoreScriptBudget` 的结果，没有超出预算。只延长 Go 测试在高负载下等待时间的改动这一轮没有做（只改 Go 测试的 #9751、#6777 改的是测试之间遗留的状态）。
 
-## 这一轮的新提交（42 个）
+## 这一轮的新提交（43 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -15,6 +15,7 @@
 | [#9900](https://github.com/yetone/magpie/issues/9900) | 发给 Gemini 模型的请求里，历史工具调用中 free-object 参数在 Messages、Chat、Responses 三条路由上都按 JSON 文本字符串发往上游。10 MB 请求体上 geminiToolJSON 的耗时从 8 到 18 ms 变为 102 到 147 ms（Messages）；issue 里那个报告是否由这条路径引起没有确认。 | [`f8f92b8a`](https://github.com/yinwu01/magpie/commit/f8f92b8af65c4ba4dd6fb5cd6c76be939e6364ec) gateway: free-object history args go upstream as JSON text (#9900)<br>分支 `fix/9900-free-object-history` | 代码 |
 | [#9886](https://github.com/yetone/magpie/issues/9886) | OpenMausBot 的会话列表只在数据库、WAL、bots.json 或用量文件变化时重新读取，名称轮询不再每次跑全表聚合。 | [`ed467ae9`](https://github.com/yinwu01/magpie/commit/ed467ae9c7e8cbbbd2eaf4fb895e430b09be3569) sessions: OpenMausBot is listed again only when its files were written (#9886)<br>分支 `fix/9886-openmausbot-kept-listing` | 代码 |
 | [#9853](https://github.com/yetone/magpie/issues/9853) | 同一会话并发的两个 Anthropic 请求被拒同一个 beta、shape 或 thinking enabled 时，后读到拒绝的那个也按它自己发出的内容重试，不再把 400 返回给客户端。 | [`dc38bfa4`](https://github.com/yinwu01/magpie/commit/dc38bfa40a0ea0bde57251d61a6fba63b842e9d9) gateway: a turn refused what another just recorded is asked again (#9853)<br>分支 `fix/9853-refusal-per-try` | 代码 |
+| [#9778](https://github.com/yetone/magpie/issues/9778) | PATH 或 WSL 里的 OpenCode 渠道构建（0.0.0-dev-<n>、0.0.0-beta-<n>）现在从自己渠道的 npm dist-tag 读最新版本，只要与已装版本不同就提示更新，并更新到该渠道，不再被推荐稳定版 2.x。 | [`fe1a4320`](https://github.com/yinwu01/magpie/commit/fe1a4320b3dbc4bdc56c29c58b6dcd8d22fb4d62) agent, plugin: an OpenCode channel build is offered its channel's newest (#9778)<br>分支 `fix/9778-opencode-channel-latest` | 代码 |
 | [#9752](https://github.com/yetone/magpie/issues/9752) | ForgetCopilotForTest 现在也重置按 GitHub 条款暂停的 token 和已标记登出的账号，TestCopilotToSRefusalAsksGitHubOnce 在 Linux 上 -count 多轮运行不再失败（macOS 未运行）。 | [`2a1b3b60`](https://github.com/yinwu01/magpie/commit/2a1b3b60f3e29a229c03dbed0d8e5a7dfcb2afac) provider: ForgetCopilotForTest forgets tokens held under GitHub's terms (#9752)<br>分支 `fix/9752-copilot-count-pass` | 代码 |
 | [#9718](https://github.com/yetone/magpie/issues/9718) | orcaDataDir 在所有系统上都用小写 orca 目录，Linux 上能找到 Orca 及其 Claude Code 账号配置。 | [`eb9fb219`](https://github.com/yinwu01/magpie/commit/eb9fb219069a32449c9baa58cb18b3b32be4396b) agents: Orca's userData folder is appData's lowercase orca (#9718)<br>分支 `fix/9718-orca-lowercase` | 代码 |
 | [#9702](https://github.com/yetone/magpie/issues/9702) | 只做了 issue 的第 1 种情况：Claude Code 会读的技能文件夹里，不再为 ship、steward 等 Claude Code 保留的名字写入 dsh 等 agent 的技能桩，旧桩在下次同步时移除。第 2 种情况（直接给 Claude Code 的同名技能仍会链接到 ~/.claude/skills 下）没有改，issue 仍需保持打开。没有用真实的 Claude Code 或 dsh 运行。 | [`1ec201b8`](https://github.com/yinwu01/magpie/commit/1ec201b86584c6f15071acfaa1720fbf03132095) library: no skill stub of a name Claude Code keeps in its folder (#9702)<br>分支 `fix/9702-reserved-skill-stubs` | 代码 |
