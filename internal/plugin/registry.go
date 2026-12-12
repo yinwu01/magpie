@@ -392,7 +392,14 @@ func fetchNPM(ctx context.Context, name, suffix string, limit int64) ([]byte, er
 // (#8233: a company network that allows only its mirror warns of every
 // request to registry.npmjs.org).
 func NPMLatest(ctx context.Context, name string) (string, error) {
-	b, err := fetchNPM(ctx, name, "/"+npmPath(name)+"/latest", 4<<20)
+	return NPMTag(ctx, name, "latest")
+}
+
+// NPMTag is the version the npm registry in use says dist-tag tag of
+// package name is (OpenCode 2's dev and beta channels are tags of
+// @opencode/cli), asked as NPMLatest asks latest.
+func NPMTag(ctx context.Context, name, tag string) (string, error) {
+	b, err := fetchNPM(ctx, name, "/"+npmPath(name)+"/"+url.PathEscape(tag), 4<<20)
 	if err != nil {
 		return "", err
 	}

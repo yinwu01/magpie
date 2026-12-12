@@ -229,12 +229,13 @@ func (a *Agent) wslCLIInfo() (c CLI, ok bool) {
 	}
 	c.Version, c.Path = w.version(), w.bin
 	u := wslHowInstalled(d, spec, w.bin, w.real)
+	onChannel(spec, u, c.Version)
 	if u == nil {
 		return c, true
 	}
 	c.Via, c.Command = u.via, u.shown()
 	c.Latest = latestVersion(u)
-	c.Update = c.Version != "" && c.Latest != "" && Newer(c.Latest, c.Version)
+	c.Update = c.Version != "" && c.Latest != "" && offers(u, c.Latest, c.Version)
 	return c, true
 }
 
@@ -250,6 +251,7 @@ func (a *Agent) updateWSL() (CLI, error) {
 		return CLI{}, fmt.Errorf("magpie can't find %s's CLI in %s", a.Name, a.WSL)
 	}
 	u := wslHowInstalled(d, spec, w.bin, w.real)
+	onChannel(spec, u, w.version())
 	if u == nil {
 		return CLI{}, fmt.Errorf("magpie can't tell how %s was installed at %s in %s — update it the way you installed it", a.Name, w.bin, a.WSL)
 	}
@@ -259,7 +261,7 @@ func (a *Agent) updateWSL() (CLI, error) {
 	defer updating.Delete(a.ID)
 	before := w.version()
 	if spec.target && u.via == "self" {
-		if v := latestVersion(u); Newer(v, before) {
+		if v := latestVersion(u); offers(u, v, before) {
 			u.cmd = append(u.cmd, v)
 		}
 	}
@@ -268,6 +270,7 @@ func (a *Agent) updateWSL() (CLI, error) {
 	if u.via == "brew" {
 		latests.forget("brew:" + u.pkg)
 	}
+	forgetChannel(u)
 	c, _ := a.wslCLIInfo()
 	if err != nil {
 		msg := lastLines(string(out), 3)

@@ -9,6 +9,7 @@ package agent
 // the version is shown and nothing offered.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -52,7 +53,8 @@ type CLI struct {
 	Via string `json:"via,omitempty"`
 	// Command is the update as a person would type it
 	Command string `json:"command,omitempty"`
-	// Update: Latest is after Version, and magpie knows how to get it
+	// Update: Latest is after Version (on a channel, not Version: offers),
+	// and magpie knows how to get it
 	Update bool `json:"update,omitempty"`
 	// App is the version of the agent's desktop app installed beside it
 	// (the Codex app, AppVersion); shown even with no CLI on PATH
@@ -130,6 +132,10 @@ type cliSpec struct {
 	// opencode-ai's newest, an OpenCode 2 @opencode/cli's. "" when the
 	// version isn't known: no version is promised.
 	line func(version string) string
+	// channel is the npm dist-tag a version of package pkg was published
+	// under, when not latest: the newest is read from it, and npm, bun and
+	// pnpm install from it, so a build off a channel stays on that channel
+	channel func(pkg, version string) string
 }
 
 var cliSpecs = map[string]cliSpec{
@@ -191,6 +197,18 @@ var cliSpecs = map[string]cliSpec{
 				return "opencode-ai"
 			}
 			return "@opencode/cli"
+		},
+		// a build off @opencode/cli's dev or beta (OpenCodeChannelBuild)
+		// is offered that channel's newest, as OpenCode 2's own updater
+		// asks its update service for its channel's, never the 2.x on
+		// latest, which Newer puts after every 0.0.0 build (#9778);
+		// opencode upgrade takes such a version (the v2 installer's
+		// --version 0.0.0-beta-<n>)
+		channel: func(pkg, v string) string {
+			if pkg != "@opencode/cli" {
+				return ""
+			}
+			return openCodeChannel(v)
 		},
 		self: func(bin, real string) []string {
 			if strings.Contains(real, "/.opencode/bin/") {
@@ -289,6 +307,9 @@ type updater struct {
 	prefix string
 	// latest is the newest its own updater would install (cliSpec.latest)
 	latest func() string
+	// tag is the npm dist-tag its newest is read from and npm, bun and
+	// pnpm install from (cliSpec.channel), "" for latest
+	tag string
 	// reshim is run after the update: the version manager whose shim the
 	// CLI was found as making shims for what it installed
 	reshim []string
@@ -738,7 +759,48 @@ func latestVersion(u *updater) string {
 	if u.pkg == "" {
 		return ""
 	}
+	if u.tag != "" {
+		return latests.get("npm:"+u.pkg+"@"+u.tag, "", latestFresh, 15*time.Minute, func() (string, error) { return npmTag(u.pkg, u.tag) })
+	}
 	return latests.get("npm:"+u.pkg, "", latestFresh, 15*time.Minute, func() (string, error) { return npmLatest(u.pkg) })
+}
+
+// offers is whether latest is offered over the installed have. On a
+// channel (u.tag) any other version is: a channel's build numbers aren't
+// ordered (@opencode/cli's dev went from 21922 back to 44, then 999 to
+// 1000, and Newer reads "dev-1438" as before "dev-461"), and OpenCode 2's
+// own updater offers whatever its channel's isn't the same release.
+func offers(u *updater, latest, have string) bool {
+	if u.tag != "" {
+		return latest != "" && strings.TrimPrefix(latest, "v") != strings.TrimPrefix(have, "v")
+	}
+	return Newer(latest, have)
+}
+
+// forgetChannel drops the channel's newest kept for u after an update:
+// the tag may have moved on since, and the build just installed would
+// then be offered the one before it.
+func forgetChannel(u *updater) {
+	if u.tag != "" {
+		latests.forget("npm:" + u.pkg + "@" + u.tag)
+	}
+}
+
+// onChannel keeps u on the npm dist-tag version was published under
+// (cliSpec.channel): its newest is read from that tag, and npm's, bun's
+// and pnpm's update installs pkg@<tag> in place of pkg@latest.
+func onChannel(spec cliSpec, u *updater, version string) {
+	if u == nil || spec.channel == nil || u.via == "brew" {
+		return
+	}
+	tag := spec.channel(u.pkg, version)
+	if tag == "" {
+		return
+	}
+	u.tag = tag
+	if n := len(u.cmd); u.via != "self" && n > 0 && u.cmd[n-1] == u.pkg+"@latest" {
+		u.cmd[n-1] = u.pkg + "@" + tag
+	}
 }
 
 // npmLatest is pkg's latest version as the npm registry in use says it:
@@ -750,6 +812,13 @@ func npmLatest(pkg string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	return plugin.NPMLatest(ctx, pkg)
+}
+
+// npmTag is npmLatest for dist-tag tag of pkg.
+func npmTag(pkg, tag string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	return plugin.NPMTag(ctx, pkg, tag)
 }
 
 // grokReleases is where Grok's installers and grok update read the newest
@@ -965,7 +1034,7 @@ func (a *Agent) CLI() (c CLI, ok bool) {
 		c.Uninstall = un.shown()
 	}
 	c.Latest = latestVersion(u)
-	c.Update = c.Version != "" && c.Latest != "" && Newer(c.Latest, c.Version)
+	c.Update = c.Version != "" && c.Latest != "" && offers(u, c.Latest, c.Version)
 	return c, true
 }
 
@@ -1214,7 +1283,7 @@ func (a *Agent) UpdateCLI() (CLI, error) {
 		// the version the row promised, so its own updater needn't ask
 		// GitHub's API for the newest (see cliSpec.target); npm, bun,
 		// pnpm and brew take no version after their command
-		if v := latestVersion(u); Newer(v, before) {
+		if v := latestVersion(u); offers(u, v, before) {
 			u.cmd = append(u.cmd, v)
 		}
 	}
@@ -1240,6 +1309,7 @@ func (a *Agent) UpdateCLI() (CLI, error) {
 	shimTargets.forget(bin)
 	// brew upgrade updates Homebrew first, which may know a newer one
 	latests.forget("brew:" + u.pkg)
+	forgetChannel(u)
 	c, _ := a.CLI()
 	if err != nil {
 		msg := lastLines(string(out), 3)
@@ -1270,7 +1340,7 @@ func (a *Agent) UpdateCLI() (CLI, error) {
 		again.cmd = append([]string{}, u.cmd...)
 		at := c.Version
 		if at == "" {
-			at = "latest"
+			at = cmp.Or(u.tag, "latest")
 		}
 		again.cmd[len(again.cmd)-1] = u.pkg + "@" + at
 		again.cmd = append(again.cmd, "--include=optional")
@@ -1340,7 +1410,7 @@ func scriptsFlag(u *updater) string {
 func mendHint(u *updater, version string) string {
 	at := version
 	if at == "" {
-		at = "latest"
+		at = cmp.Or(u.tag, "latest") // its channel's, as the update was
 	}
 	switch u.via {
 	case "npm":

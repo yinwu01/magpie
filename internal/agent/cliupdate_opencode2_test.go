@@ -1,13 +1,17 @@
 package agent
 
 import (
+	"cmp"
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
+	"sync"
 	"testing"
 )
 
@@ -122,5 +126,107 @@ func TestHowInstalledOpenCode2(t *testing.T) {
 	ocTap := link(t, "../Cellar/opencode-v2/2.2.5/bin/opencode", filepath.Join(brewDir, "bin/opencode"))
 	if u := howInstalled(spec, ocTap); u == nil || !reflect.DeepEqual(u.cmd, []string{brew, "upgrade", "opencode-v2"}) {
 		t.Errorf("anomalyco/tap's opencode-v2: %+v", u)
+	}
+}
+
+// A build off one of @opencode/cli's channels (OpenCodeChannelBuild) is
+// offered and given the newest build of its own channel, that channel's
+// dist-tag, as OpenCode 2's own updater asks the update service of its
+// channel: never the stable 2.x on latest, which Newer puts after every
+// 0.0.0 build (#9778). A stable 2.x stays on latest, and a registry with
+// no such tag promises nothing.
+func TestOpenCodeChannelBuildKeepsItsChannel(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a shell script as the CLI")
+	}
+	tags := map[string]string{"latest": "2.5.1", "dev": "0.0.0-dev-1438", "beta": "0.0.0-beta-19507"}
+	for _, c := range []struct {
+		// moved: the dev tag moved on while the newest was kept, and the
+		// update installed this one
+		name, has, latest, last, moved string
+		self, noTags                   bool
+	}{
+		{name: "npm dev", has: "0.0.0-dev-1431", latest: "0.0.0-dev-1438", last: "@opencode/cli@dev"},
+		// dev builds went 999 to 1000 on 11-08, and from 21922 back to 44
+		// on 10-26: the channel's newest is offered whatever the number
+		{name: "npm dev 461", has: "0.0.0-dev-461", latest: "0.0.0-dev-1438", last: "@opencode/cli@dev"},
+		{name: "npm dev pre-reset 21922", has: "0.0.0-dev-21922", latest: "0.0.0-dev-1438", last: "@opencode/cli@dev"},
+		{name: "npm dev, the tag moved", has: "0.0.0-dev-1431", latest: "0.0.0-dev-1438", last: "@opencode/cli@dev", moved: "0.0.0-dev-1439"},
+		{name: "npm beta", has: "0.0.0-beta-19500", latest: "0.0.0-beta-19507", last: "@opencode/cli@beta"},
+		{name: "npm stable", has: "2.5.0", latest: "2.5.1", last: "@opencode/cli@latest"},
+		{name: "installer dev", has: "0.0.0-dev-1431", latest: "0.0.0-dev-1438", last: "0.0.0-dev-1438", self: true},
+		{name: "installer dev 461", has: "0.0.0-dev-461", latest: "0.0.0-dev-1438", last: "0.0.0-dev-1438", self: true},
+		{name: "registry without the tag", has: "0.0.0-dev-1431", noTags: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tmp, _ := filepath.EvalSymlinks(t.TempDir())
+			verFile := filepath.Join(tmp, "version")
+			os.WriteFile(verFile, []byte(c.has+"\n"), 0o644)
+			script := "#!/bin/sh\n/bin/cat " + verFile + "\n"
+			var bin string
+			if c.self {
+				oc := file(t, filepath.Join(tmp, "home/.opencode/bin/opencode"), script)
+				bin = link(t, oc, filepath.Join(tmp, "bin/opencode"))
+			} else {
+				prefix := filepath.Join(tmp, "node")
+				file(t, filepath.Join(prefix, "bin/npm"), "#!/bin/sh\nexit 1\n")
+				file(t, filepath.Join(prefix, "lib/node_modules/@opencode/cli/bin/opencode.exe"), script)
+				bin = link(t, "../lib/node_modules/@opencode/cli/bin/opencode.exe", filepath.Join(prefix, "bin/opencode"))
+			}
+			t.Setenv("PATH", filepath.Dir(bin))
+			var mu sync.Mutex
+			tags := maps.Clone(tags)
+			reg := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				tag, ok := strings.CutPrefix(r.URL.Path, "/@opencode/cli/")
+				mu.Lock()
+				v := tags[tag]
+				mu.Unlock()
+				if !ok || v == "" || c.noTags && tag != "latest" {
+					http.NotFound(w, r)
+					return
+				}
+				w.Write([]byte(`{"name":"@opencode/cli","version":"` + v + `"}`))
+			}))
+			useRegistry(t, reg.URL)
+			versions, latests = memo{}, memo{}
+			oldRun := runUpdate
+			var ran [][]string
+			now := cmp.Or(c.moved, c.latest)
+			runUpdate = func(_ context.Context, u *updater) ([]byte, error) {
+				ran = append(ran, u.cmd)
+				mu.Lock()
+				tags["dev"] = now
+				mu.Unlock()
+				os.WriteFile(verFile, []byte(now+"\n"), 0o644)
+				return nil, nil
+			}
+			t.Cleanup(func() { reg.Close(); runUpdate = oldRun; versions, latests = memo{}, memo{} })
+
+			a := &Agent{ID: "opencode", Name: "OpenCode", Bin: "opencode"}
+			got, ok := a.CLI()
+			if c.noTags {
+				if !ok || got.Latest != "" || got.Update {
+					t.Fatalf("with no dev tag: %+v, want no newest and no update, never latest's 2.5.1", got)
+				}
+				return
+			}
+			if !ok || got.Version != c.has || got.Latest != c.latest || !got.Update {
+				t.Fatalf("before: %+v, want newest %s", got, c.latest)
+			}
+			if !strings.HasSuffix(got.Command, " "+c.last) && !c.self {
+				t.Errorf("command %q, want it to end in %s", got.Command, c.last)
+			}
+			if got, err := a.UpdateCLI(); err != nil || got.Version != now || got.Update {
+				t.Fatalf("after: %+v, %v", got, err)
+			}
+			if len(ran) != 1 || ran[0][len(ran[0])-1] != c.last {
+				t.Errorf("ran %q, want it to end in %s", ran, c.last)
+			}
+		})
+	}
+	// a broken install's hint, its version unknown, names the channel too
+	u := &updater{via: "npm", pkg: "@opencode/cli", tag: "dev", prefix: "/p"}
+	if h := mendHint(u, ""); !strings.Contains(h, " @opencode/cli@dev --include=optional") {
+		t.Errorf("hint %q, want @opencode/cli@dev", h)
 	}
 }

@@ -45,21 +45,28 @@ func openCodeVersionHere() string {
 // 0.0.0-snapshot-proxy-202512080622) or the millisecond
 // (0.0.0-1748650942428), which this leaves out, as it does a bare 0.0.0
 // and npm's placeholder 0.0.0-reserved.
-func OpenCodeChannelBuild(v string) bool {
+func OpenCodeChannelBuild(v string) bool { return openCodeChannel(v) != "" }
+
+// openCodeChannel is the channel a build is off (dev, beta: its dist-tag
+// on @opencode/cli), "" for a version OpenCodeChannelBuild leaves out.
+func openCodeChannel(v string) string {
 	rest, ok := strings.CutPrefix(strings.TrimPrefix(strings.TrimSpace(v), "v"), "0.0.0-")
 	if !ok {
-		return false
+		return ""
 	}
 	i := strings.LastIndexByte(rest, '-')
 	if i <= 0 {
-		return false
+		return ""
 	}
 	channel, n := rest[:i], rest[i+1:]
 	// a build number, never a time
 	if n == "" || len(n) > 9 || strings.Trim(n, "0123456789") != "" {
-		return false
+		return ""
 	}
-	return strings.Trim(strings.ToLower(channel), "abcdefghijklmnopqrstuvwxyz0123456789-") == ""
+	if strings.Trim(strings.ToLower(channel), "abcdefghijklmnopqrstuvwxyz0123456789-") != "" {
+		return ""
+	}
+	return channel
 }
 
 // openCodeTwo is whether the OpenCode at a place is 2.x: the one on this

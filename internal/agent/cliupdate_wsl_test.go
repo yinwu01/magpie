@@ -109,3 +109,79 @@ func TestWSLAgentCLIVersionAndUpdate(t *testing.T) {
 		t.Fatalf("a stopped distro was asked %d times", asked["Stopped"]-before)
 	}
 }
+
+// A build off @opencode/cli's dev channel in a distro is offered and given
+// that channel's newest, as the host's is (#9778): the dev dist-tag, and
+// npm install @opencode/cli@dev, never latest's stable 2.x.
+func TestWSLOpenCodeChannelBuildKeepsItsChannel(t *testing.T) {
+	reg := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/@opencode/cli/latest":
+			w.Write([]byte(`{"version":"2.5.1"}`))
+		case "/@opencode/cli/dev":
+			w.Write([]byte(`{"version":"0.0.0-dev-1438"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	oldRun := wslRunUpdate
+	useRegistry(t, reg.URL)
+	t.Cleanup(func() {
+		reg.Close()
+		wslRunUpdate = oldRun
+		versions, latests, wslProbes = memo{}, memo{}, memo{}
+	})
+	versions, latests, wslProbes = memo{}, memo{}, memo{}
+
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "home", "me", ".config", "opencode"), 0o755)
+	const prefix = "/home/me/.nvm/versions/node/v22"
+	const bin = prefix + "/bin/opencode"
+	const real = prefix + "/lib/node_modules/@opencode/cli/bin/opencode.exe"
+	fakeWSL(t, "Ubuntu\r\n", "Ubuntu\r\n", map[string]string{
+		"Ubuntu": "home:/home/me\ndir:.config/opencode\nbin:opencode " + bin + "\nroute:default via 172.20.0.1 dev eth0\n",
+	}, map[string]string{"Ubuntu": root})
+
+	var mu sync.Mutex
+	version := "0.0.0-dev-999" // "999" sorts after "1438" as a string
+	probe := wslRun
+	wslRun = func(d time.Duration, args ...string) ([]byte, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if len(args) > 4 && args[0] == "-d" && args[2] == "-e" {
+			switch args[3] {
+			case "test":
+				return nil, nil // writable, and npm is there
+			case "sh":
+				if args[4] == "-c" && strings.Contains(args[5], "readlink") {
+					return []byte("bin:" + bin + "\nreal:" + real + "\ncode:0\nver:" + version + "\n"), nil
+				}
+			}
+		}
+		return probe(d, args...)
+	}
+	var ran []string
+	wslRunUpdate = func(_ time.Duration, u *updater) ([]byte, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		ran = u.cmd
+		version = "0.0.0-dev-1438"
+		return nil, nil
+	}
+
+	a := wslAgent(wslKindOf("opencode"), wslDistros()[0])
+	c, ok := a.CLI()
+	if !ok || c.Version != "0.0.0-dev-999" || c.Via != "npm" || c.Latest != "0.0.0-dev-1438" || !c.Update {
+		t.Fatalf("CLI = %+v, %v, want the dev channel's 0.0.0-dev-1438", c, ok)
+	}
+	if !strings.HasSuffix(c.Command, " @opencode/cli@dev") {
+		t.Fatalf("command %q, want @opencode/cli@dev", c.Command)
+	}
+	c, err := a.UpdateCLI()
+	if err != nil || c.Version != "0.0.0-dev-1438" || c.Update {
+		t.Fatalf("after the update: %+v, %v", c, err)
+	}
+	if len(ran) == 0 || ran[len(ran)-1] != "@opencode/cli@dev" {
+		t.Fatalf("ran %q, want it to end in @opencode/cli@dev", ran)
+	}
+}
