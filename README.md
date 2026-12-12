@@ -2,19 +2,24 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 15 个提交里 5 个改了产品代码，10 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+这一轮 20 个提交里 10 个改了产品代码，10 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 上一轮 yetone 指出的两点这一轮照做了：没有提交改 `rowSource`、`logSource` 列表里的文件（#8656）；没有提交改 `index.html` 加载的核心脚本（#6373 的体积预算）。只是让 Go 测试在高负载下多等一会儿的改动这一轮没有做。
 
-## 这一轮的新提交（15 个）
+## 这一轮的新提交（20 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
+| [#9976](https://github.com/yetone/magpie/issues/9976) | Codex 应用的请求里，spawn_agent 也列出应用模型列表中有、models_cache.json 里没有的 Codex 自有模型。 | [`0f5e9cdb`](https://github.com/yinwu01/magpie/commit/0f5e9cdb195f3781153c39d399a3abf160b4f7a2) gateway: spawn_agent names the Codex app's own models the cache lacks (#9976)<br>分支 `fix/9976-spawn-desk-list` | 代码 |
 | [#9902](https://github.com/yetone/magpie/issues/9902) | 插件账号被合并返回的 Responses 流以 response.failed 或 error 结束时，按翻译路径的规则回复（400 带 code 和 param、拒绝不休息账号、限额返回 429 并按重置时间休息），不再一律 502。 | [`4d390a7f`](https://github.com/yinwu01/magpie/commit/4d390a7f843c0813f124a53b0cabe4f7cba1d5eb) gateway: a plugin's gathered Responses failure is told as translated (#9902)<br>分支 `fix/9902-plugin-gathered-fail` | 代码 |
 | [#9718](https://github.com/yetone/magpie/issues/9718) | orcaDataDir 在所有系统上都用小写 orca 目录，Linux 上能找到 Orca 及其 Claude Code 账号配置。 | [`eb9fb219`](https://github.com/yinwu01/magpie/commit/eb9fb219069a32449c9baa58cb18b3b32be4396b) agents: Orca's userData folder is appData's lowercase orca (#9718)<br>分支 `fix/9718-orca-lowercase` | 代码 |
+| [#9690](https://github.com/yetone/magpie/issues/9690) | SawClient 只在内存里记下请求头，client-shapes.json 交给后台 goroutine 写，Claude Code 请求在路由前不再等 fsync；新测试在 base 上红，修复后 -race -count=20 全过。 | [`ae91cbb7`](https://github.com/yinwu01/magpie/commit/ae91cbb79cd9feda15e05bf2ee8e2dc4450e1591) provider: client-shapes.json is written off the request path (#9690)<br>分支 `fix/9690-shapes-off-path` | 代码 |
 | [#9662](https://github.com/yetone/magpie/issues/9662) | DetectedIn 和 DetectedKnown 先启动所有 agent 的检测再统一等待，多个检测同时卡住时总共只等约一个 detectWait（3 秒）。 | [`a2697b95`](https://github.com/yinwu01/magpie/commit/a2697b95e3bc35e4793bc101f19b9321f83f5b41) agent: DetectedIn and DetectedKnown give hung looks one wait (#9662)<br>分支 `fix/9662-detect-one-deadline` | 代码 |
+| [#9658](https://github.com/yetone/magpie/issues/9658) | codexThreadsLater 的后台等待和 WSL 可达性探测在测试换回假实现之前结束，-race 下三个 internal/agent 测试不再报数据竞争。 | [`92d80d9b`](https://github.com/yinwu01/magpie/commit/92d80d9bf19b6cd7970ed85e3a9097b948b1cff8) agent: thread waits and reach probes end before tests put fakes back (#9658)<br>分支 `fix/9658-seam-goroutines` | 代码 |
 | [#9615](https://github.com/yetone/magpie/issues/9615) | Craft Agents 和 QwenPaw 不再标 NoNames，Provider in model names 设置对它们生效并在 Settings 和行上显示。 | [`aa689c10`](https://github.com/yinwu01/magpie/commit/aa689c10146a329a9ad5514cc3d92868c0cc60a2) agent: Craft Agents and QwenPaw are not NoNames (#9615)<br>分支 `fix/9615-stale-nonames` | 代码 |
+| [#8290](https://github.com/yetone/magpie/issues/8290) | 通过 bun 更新的 agent CLI 现在用 BUN_CONFIG_REGISTRY 拿到当前使用的 npm 源，magpie 里设的源优先。 | [`74b60345`](https://github.com/yinwu01/magpie/commit/74b603458b1955ddeb7a4469f91ff356bd6c467b) agent, plugin: a CLI update through bun takes the npm registry in use (#8290)<br>分支 `fix/8290-bun-update-registry` | 代码 |
 | [#7153](https://github.com/yetone/magpie/issues/7153) | 浅色主题的 --faint 和 --muted 在所有浅色底色上对比度都达到 4.5:1，且保持 fg-2 > muted > faint 的层级。 | [`c901a89b`](https://github.com/yinwu01/magpie/commit/c901a89b27242ba9f0017522aca33e43485e0546) gui: light quiet text at 4.5:1 on every light ground (#7153)<br>分支 `fix/7153-light-quiet-text-r2` | 代码 |
+| [#6781](https://github.com/yetone/magpie/issues/6781) | 设置页每次重绘不再请求 /api/web-page 和 /api/remote，只在设置或网络分页显示、页面未在服务、HTTPS 开关变化时再请求。 | [`c9cb44b0`](https://github.com/yinwu01/magpie/commit/c9cb44b059d7172146b23b2f6ca35c3e3fac576d) gui: Settings draws don't ask Browser access and Another magpie again (#6781)<br>分支 `fix/6781-ask-once-r2` | 代码 |
 | [#9802](https://github.com/yetone/magpie/issues/9802) | phone-more-all 按顺序核对 Library 在有 agent 时的 13 个标签（含 context-mode），不再要求 12 个。 | [`bbe93b15`](https://github.com/yinwu01/magpie/commit/bbe93b15a89cf9bb10e29cc40bdb82b5796cbea2) gui tests: phone-more-all expects the Library's 13 tabs with an agent (#9802)<br>分支 `fix/9802-library-tab-count` | 测试 |
 | [#9801](https://github.com/yetone/magpie/issues/9801) | own-signin-remove 的“排在另一个后面”用例现在按 bcb4f8397 的设计，期望 magpie 的首个在用账号有“移除”按钮；tests/README.md 对应条目同步。 | [`3bfa7eee`](https://github.com/yinwu01/magpie/commit/3bfa7eee1f6d49dc9cde17e642d17eb7fb464b9c) gui tests: own-signin-remove expects Remove on magpie's first account (#9801)<br>分支 `fix/9801-own-signin-remove` | 测试 |
 | [#9794](https://github.com/yetone/magpie/issues/9794) | cli-update-admin 的 needs_admin 夹具带上 via: "npm"，与真实接口一致，被拒的更新提示 npm 的建议，两个引擎都通过。 | [`fd9ffd14`](https://github.com/yinwu01/magpie/commit/fd9ffd14415470a45416e4199b8e9140c5ffb5f9) gui tests: cli-update-admin's declined update gets npm's advice (#9794)<br>分支 `fix/9794-admin-fixture-via` | 测试 |
@@ -56,7 +61,7 @@
 每个提交在自己的分支上（表里写了分支名），例如
 
 ```
-git fetch https://github.com/yinwu01/magpie fix/9902-plugin-gathered-fail && git cherry-pick FETCH_HEAD
+git fetch https://github.com/yinwu01/magpie fix/9976-spawn-desk-list && git cherry-pick FETCH_HEAD
 ```
 
 生成时 `origin/main` 在 `3e5d6c017b`，表里每个提交都核对过确实在 fork 的对应分支顶端。
