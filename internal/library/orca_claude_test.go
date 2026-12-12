@@ -12,12 +12,12 @@ import (
 // orcaClaudeFile is the .claude.json of the Claude Code account id that
 // Orca manages, in the sandbox h (agent.OrcaClaudeConfigs).
 func orcaClaudeFile(h, id string) string {
-	d := filepath.Join(h, ".config", "Orca")
+	d := filepath.Join(h, ".config", "orca")
 	switch runtime.GOOS {
 	case "darwin":
-		d = filepath.Join(h, "Library", "Application Support", "Orca")
+		d = filepath.Join(h, "Library", "Application Support", "orca")
 	case "windows":
-		d = filepath.Join(h, "AppData", "Roaming", "Orca")
+		d = filepath.Join(h, "AppData", "Roaming", "orca")
 	}
 	return filepath.Join(d, "claude-profiles", id, "home", ".claude.json")
 }

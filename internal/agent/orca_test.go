@@ -240,9 +240,9 @@ func TestOrcaFound(t *testing.T) {
 		}
 	}
 	for goos, data := range map[string]string{
-		"darwin":  filepath.Join(home, "Library", "Application Support", "Orca"),
-		"windows": filepath.Join(home, "AppData", "Roaming", "Orca"),
-		"linux":   filepath.Join(cfg, "Orca"),
+		"darwin":  filepath.Join(home, "Library", "Application Support", "orca"),
+		"windows": filepath.Join(home, "AppData", "Roaming", "orca"),
+		"linux":   filepath.Join(cfg, "orca"),
 	} {
 		t.Run(goos, func(t *testing.T) {
 			stand(goos)
@@ -368,9 +368,9 @@ func TestOrcaClaudeConfigs(t *testing.T) {
 	was := orcaOS
 	t.Cleanup(func() { orcaOS = was })
 	for goos, data := range map[string]string{
-		"darwin":  filepath.Join(home, "Library", "Application Support", "Orca"),
-		"windows": filepath.Join(home, "AppData", "Roaming", "Orca"),
-		"linux":   filepath.Join(home, ".config", "Orca"),
+		"darwin":  filepath.Join(home, "Library", "Application Support", "orca"),
+		"windows": filepath.Join(home, "AppData", "Roaming", "orca"),
+		"linux":   filepath.Join(home, ".config", "orca"),
 	} {
 		orcaOS = goos
 		root := filepath.Join(data, "claude-profiles")

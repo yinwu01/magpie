@@ -110,21 +110,24 @@ func orcaUserLeft(id string) {
 // another.
 var orcaOS = runtime.GOOS
 
-// orcaDataDir is Orca's Electron userData folder: its productName, Orca
-// (config/electron-builder.config.cjs), under the system's app data
-// folder.
+// orcaDataDir is Orca's Electron userData folder: "orca", the name in
+// the packaged app's package.json, which has no productName (Electron
+// names userData after it; electron-builder's productName "Orca" names
+// only the app), under the system's app data folder. Orca's CLI's
+// getPlatformUserDataPath reads the same, and so does
+// sessions.OrcaTitleDBPath. On Linux "Orca" is another folder (#9718).
 func orcaDataDir(home, cfg string) string {
 	switch orcaOS {
 	case "darwin":
-		return filepath.Join(home, "Library", "Application Support", "Orca")
+		return filepath.Join(home, "Library", "Application Support", "orca")
 	case "windows":
 		d := appdir.Getenv("APPDATA")
 		if d == "" {
 			d = filepath.Join(home, "AppData", "Roaming")
 		}
-		return filepath.Join(d, "Orca")
+		return filepath.Join(d, "orca")
 	}
-	return filepath.Join(cfg, "Orca")
+	return filepath.Join(cfg, "orca")
 }
 
 // OrcaClaudeConfigs are the .claude.json files of the Claude Code

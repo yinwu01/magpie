@@ -35,18 +35,18 @@ func TestOrcaAndCodexSwitchTogetherSaidAPI(t *testing.T) {
 	// folder behind, #9712)
 	switch runtime.GOOS {
 	case "darwin":
-		os.MkdirAll(filepath.Join(home, "Library", "Application Support", "Orca"), 0o700)
+		os.MkdirAll(filepath.Join(home, "Library", "Application Support", "orca"), 0o700)
 		contents := filepath.Join(home, "Applications", "Orca.app", "Contents")
 		os.MkdirAll(contents, 0o755)
 		os.WriteFile(filepath.Join(contents, "Info.plist"), []byte("<plist><dict><key>CFBundleIdentifier</key><string>com.stablyai.orca</string><key>CFBundleShortVersionString</key><string>1.4.284</string></dict></plist>"), 0o644)
 	case "windows":
-		os.MkdirAll(filepath.Join(home, "AppData", "Roaming", "Orca"), 0o700)
+		os.MkdirAll(filepath.Join(home, "AppData", "Roaming", "orca"), 0o700)
 		local := filepath.Join(home, "AppData", "Local")
 		t.Setenv("LOCALAPPDATA", local)
 		os.MkdirAll(filepath.Join(local, "Programs", "orca"), 0o755)
 		os.WriteFile(filepath.Join(local, "Programs", "orca", "Orca.exe"), []byte("MZ"), 0o755)
 	default:
-		os.MkdirAll(filepath.Join(home, ".config", "Orca"), 0o700)
+		os.MkdirAll(filepath.Join(home, ".config", "orca"), 0o700)
 	}
 	if err := provider.Save(provider.Provider{ID: "relay", Name: "Relay", Key: "k", Chat: "http://127.0.0.1:1/v1", Models: []string{"m1", "m2"}}); err != nil {
 		t.Fatal(err)
