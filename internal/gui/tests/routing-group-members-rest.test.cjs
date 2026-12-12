@@ -64,8 +64,11 @@ function serve(lang, web) {
 const boot = 15000;
 
 // each card's members lines as seen: the providers each one names, and
-// the providers of its bars, in order
-const seen = (page) => page.$$eval("#view-groups .rt-group", (cs) => Object.fromEntries(cs.map((c) => [c.dataset.id, {
+// the providers of its bars, in order. Found and read in one evaluate: a
+// data or quota answer draws every card anew, and $$eval finds the cards
+// in one call and reads them in the next, so a card drawn again between
+// the two was read detached, every line and bar hidden
+const seen = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#view-groups .rt-group")].map((c) => [c.dataset.id, {
   lines: [...c.querySelectorAll(".main > .mem:not(.rt-gquota)")].filter((m) => m.offsetParent && m.querySelector(".mbr"))
     .map((m) => [...m.querySelectorAll(".mbr")].map((b) => b.querySelector(".pv")?.textContent + " " + b.querySelector(".mn")?.textContent)),
   bars: [...c.querySelectorAll(".rt-gquota")].filter((m) => m.offsetParent).map((m) => m.dataset.provider),
@@ -104,8 +107,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         });
         // the line stays where the members' line was: under the name, over
         // the bars. The Tokens row under the bars (tokenLine, a .mem too)
-        // is not a members line
-        const order = await view.locator('.rt-group[data-id="mix"] .main').evaluate((m) => [...m.children].filter((c) => c.offsetParent).map((c) => c.classList.contains("rt-gtok") ? "tok" : c.classList.contains("rt-gquota") ? "bar" : c.classList.contains("mem") ? "mem" : c.className));
+        // is not a members line. Found and read in one evaluate, as seen
+        const order = await page.evaluate(() => [...document.querySelector('#view-groups .rt-group[data-id="mix"] .main')?.children ?? []].filter((c) => c.offsetParent).map((c) => c.classList.contains("rt-gtok") ? "tok" : c.classList.contains("rt-gquota") ? "bar" : c.classList.contains("mem") ? "mem" : c.className));
         assert.deepEqual(order.filter((c) => c !== "tok").slice(-4), ["mem", "bar", "bar", "bar"]);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(over <= 0, `no sideways scroll (${over}px)`);
