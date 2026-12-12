@@ -132,6 +132,10 @@ func openCodeNativeVariant(id string, opts any) orderedJSON {
 func openCodeNativeKept(path string, block func() any) func() any {
 	return theirsKept(path, openCodeNativeKey, func() any {
 		v := openCodeNative(block())
+		// and a package they typed (openCodeTheirPackage)
+		if openCodeTheirPackage(path, openCodeNativeKey+".package") {
+			delete(v.(map[string]any), "package")
+		}
 		// a supportsPromptCacheKey the file has already is the user's
 		// (#5468)
 		if edit.HasJSON(path, openCodeNativeKey+".compatibility.supportsPromptCacheKey") {

@@ -3,9 +3,12 @@ package agent
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/yetone/magpie/internal/catalog"
+	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/provider"
 )
@@ -66,6 +69,76 @@ var openCodePackages = map[string]string{
 	openCodeResponses: "@ai-sdk/openai",
 	openCodeMessages:  "@ai-sdk/anthropic",
 	openCodeEach:      "@ai-sdk/openai-compatible",
+}
+
+// openCodePackageKey is where the stash keeps the package magpie wrote
+// for its provider in the OpenCode config at path at its last sync, as npm
+// names it (#9777).
+func openCodePackageKey(path string) string { return "opencode-package:" + path }
+
+// openCodeTheirPackage is whether the package magpie's provider has at key
+// in the OpenCode config at path (provider's npm, or providers' package,
+// aisdk:<npm>) is one the user typed: one other than magpie's at its last
+// sync (openCodePackageWrote), and not empty. With no record, from a
+// magpie before it, one magpie never writes is theirs.
+func openCodeTheirPackage(path, key string) bool {
+	have, ok := edit.GetJSON(path, key)
+	if !ok {
+		return false
+	}
+	have = strings.TrimPrefix(have, "aisdk:")
+	if have == "" {
+		// an empty one asks on nothing; magpie writes its own, as
+		// openCodeFilePackage reads none
+		return false
+	}
+	if wrote := stashShared()[openCodePackageKey(path)]; wrote != "" {
+		return have != wrote
+	}
+	return !slices.Contains(slices.Collect(maps.Values(openCodePackages)), have)
+}
+
+// openCodePackageWrote records npm as the package magpie writes for its
+// provider in the OpenCode config at path, while the file has that
+// provider: whether it holds npm or one the user typed, another package
+// there is theirs from then on.
+func openCodePackageWrote(path, npm string) {
+	if npm == "" || stashShared()[openCodePackageKey(path)] == npm {
+		return
+	}
+	if edit.HasJSON(path, openCodeNativeKey) || edit.HasJSON(path, "provider."+magpieID) {
+		stash(map[string]string{openCodePackageKey(path): npm})
+	}
+}
+
+// openCodeFilePackage is the package magpie's provider has in the
+// OpenCode config at path, as npm names it, and the key it is at:
+// providers' package (OpenCode 2), else provider's npm.
+func openCodeFilePackage(path string) (npm, key string) {
+	for _, k := range []string{openCodeNativeKey + ".package", "provider." + magpieID + ".npm"} {
+		if v, ok := edit.GetJSON(path, k); ok && v != "" {
+			return strings.TrimPrefix(v, "aisdk:"), k
+		}
+	}
+	return "", ""
+}
+
+// openCodeTypedAPI is the protocol row's value for a package the user
+// typed into magpie's provider in the OpenCode config at path
+// (openCodeTheirPackage): the API one of openCodePackages asks on, or the
+// package as typed for any other. ok is false when the package there is
+// magpie's.
+func openCodeTypedAPI(path string) (string, bool) {
+	npm, key := openCodeFilePackage(path)
+	if key == "" || !openCodeTheirPackage(path, key) {
+		return "", false
+	}
+	for api, pkg := range map[string]string{openCodeChat: openCodePackages[""], openCodeResponses: openCodePackages[openCodeResponses], openCodeMessages: openCodePackages[openCodeMessages]} {
+		if npm == pkg {
+			return api, true
+		}
+	}
+	return npm, true
 }
 
 // openCodePicks are the values the protocol row takes: "" (each model's
@@ -160,12 +233,20 @@ func openCodeListAt(at place, id, client string) string {
 
 // openCodeProtocolField is OpenCode's protocol row: shown for an OpenCode
 // 2, the pick rewriting magpie's provider where the file has it (write).
-func openCodeProtocolField(at place, write func() error) Field {
+func openCodeProtocolField(at place, path string, write func() error) Field {
 	return Field{
 		Key: "protocol", Label: "protocol", Quiet: true,
 		Get: func() string {
 			if !openCodeTwo(at) {
 				return ""
+			}
+			if at.cold {
+				// a stopped distro's files start it (#3896)
+				return openCodeRowPick(at)
+			}
+			// a package the user typed is what OpenCode asks on (#9777)
+			if typed, ok := openCodeTypedAPI(path); ok {
+				return typed
 			}
 			return openCodeRowPick(at)
 		},
@@ -173,7 +254,16 @@ func openCodeProtocolField(at place, write func() error) Field {
 			if !slices.Contains(openCodePicks, v) {
 				return fmt.Errorf("protocol is %s, %s, %s or empty (each model's own), not %q", openCodeChat, openCodeResponses, openCodeMessages, v)
 			}
-			if v == openCodeRowPick(at) {
+			// the package in the file now, the user's own included, gives
+			// way to the pick, as Pi's api does (piAPIWanted)
+			typed := false
+			if !at.cold {
+				_, typed = openCodeTypedAPI(path)
+			}
+			if typed {
+				npm, _ := openCodeFilePackage(path)
+				stash(map[string]string{openCodePackageKey(path): npm})
+			} else if v == openCodeRowPick(at) {
 				return nil
 			}
 			stash(map[string]string{openCodeProtocolKey(at): v})

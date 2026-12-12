@@ -105,6 +105,12 @@ func (f ocFile) sync(put bool) error {
 			stash(map[string]string{openCodeDiscoverKey(f.path): ""})
 		}
 	}
+	if err == nil && f.block != nil {
+		// what magpie wrote of the package, for openCodeTheirPackage
+		b, _ := f.block().(map[string]any)
+		npm, _ := b["npm"].(string)
+		openCodePackageWrote(f.path, npm)
+	}
 	return errors.Join(err, f.pluginSynced())
 }
 
@@ -117,7 +123,7 @@ func (f ocFile) syncFound(put bool) error {
 	listed.block = withoutModels(f.block)
 	var err error
 	if !f.two {
-		err = f.modelsLeft("provider."+magpieID, openCodeKept(f.path, f.block)(), f.block(), moved)
+		err = f.modelsLeft("provider."+magpieID, openCodeKept(f.path, f.npmKept)(), f.block(), moved)
 		if edit.HasJSON(f.path, openCodeNativeKey) && err == nil {
 			err = f.modelsLeft(openCodeNativeKey, openCodeNativeKept(f.path, f.block)(), openCodeNative(f.block()), moved)
 		}
@@ -142,7 +148,7 @@ func (f ocFile) syncFound(put bool) error {
 // syncListed is sync with magpie's models as block has them.
 func (f ocFile) syncListed(put bool) error {
 	if !f.two {
-		v1 := openCodeKept(f.path, f.block)
+		v1 := openCodeKept(f.path, f.npmKept)
 		var err error
 		if !edit.HasJSON(f.path, "provider."+magpieID) && put {
 			err = edit.SetJSON(f.path, edit.KV{Path: "provider." + magpieID, Value: v1()})
@@ -164,6 +170,19 @@ func (f ocFile) syncListed(put bool) error {
 		return edit.SetJSON(f.path, edit.KV{Path: openCodeNativeKey, Value: native()})
 	}
 	return syncJSONInOrder(f.path, openCodeNativeKey, native)
+}
+
+// npmKept is block without its npm where the one the file has under
+// provider is the user's (openCodeTheirPackage), so openCodeKept keeps
+// theirs. Air's file is magpie's own, and Air keeps magpie's npm.
+func (f ocFile) npmKept() any {
+	v := f.block()
+	if b, ok := v.(map[string]any); ok && openCodeTheirPackage(f.path, "provider."+magpieID+".npm") {
+		b = maps.Clone(b)
+		delete(b, "npm")
+		return b
+	}
+	return v
 }
 
 // outputsKept is block with a limit.output the user typed into one of

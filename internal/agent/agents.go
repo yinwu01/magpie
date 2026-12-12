@@ -1551,7 +1551,7 @@ func openCodeLike(at place, id, name, icon, bin, dir, auth string, ua []string, 
 		})
 		// the API magpie's models are asked on (opencode_protocol.go),
 		// the file rewritten where magpie's provider is in it
-		fields = append(fields, openCodeProtocolField(at, func() error { return file().sync(false) }))
+		fields = append(fields, openCodeProtocolField(at, path, func() error { return file().sync(false) }))
 	}
 	var readDirs []string
 	if id == "opencode" {
