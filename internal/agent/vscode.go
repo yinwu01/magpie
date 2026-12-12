@@ -30,6 +30,7 @@ package agent
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -389,9 +390,11 @@ func vscodeKindAt(k vscodeKind, dir string) *Agent {
 					}
 				}
 			}
-			var want any = v
-			if cur, ok := edit.GetJSONItem(lm, vscodeGroupOf(vendor)); ok {
-				if want = vscodeGroupKept(cur, v); sameJSON(cur, want) {
+			cur, ok := edit.GetJSONItem(lm, vscodeGroupOf(vendor))
+			mine := vscodeOutputsKept(lm, cur, v)
+			var want any = mine
+			if ok {
+				if want = vscodeGroupKept(cur, mine); sameJSON(cur, want) {
 					continue
 				}
 			}
@@ -662,6 +665,52 @@ func vscodeGroupJSON(k vscodeKind, vendor string) map[string]any {
 		return map[string]any{"name": magpieID, "vendor": vscodeOAI, "models": list}
 	}
 	return map[string]any{"name": magpieID, "vendor": vscodeEndpoint, "apiType": "chat-completions", "models": list}
+}
+
+// vscodeOutputsKept is magpie's group v for the file at lm, with a
+// maxOutputTokens the user typed into one of magpie's models in cur, the
+// group there now, kept (outputsKept, #6308). On OpenAI Compatible the
+// window is maxInputTokens plus maxOutputTokens, so the input is what the
+// kept output leaves of it; an output as large as the window leaves the
+// input magpie's.
+func vscodeOutputsKept(lm, cur string, v map[string]any) map[string]any {
+	ms, _ := v["models"].([]any)
+	want := map[string]int{}
+	for _, e := range ms {
+		m, _ := e.(map[string]any)
+		if id, _ := m["id"].(string); id != "" {
+			if n := numberOf(m["maxOutputTokens"]); n > 0 {
+				want[id] = n
+			}
+		}
+	}
+	if len(want) == 0 {
+		return v
+	}
+	have := map[string]int{}
+	for _, m := range gjson.Get(cur, "models").Array() {
+		have[m.Get("id").String()] = int(m.Get("maxOutputTokens").Int())
+	}
+	kept := outputsKept(lm, want, have)
+	list := make([]any, len(ms))
+	for i, e := range ms {
+		list[i] = e
+		m, _ := e.(map[string]any)
+		id, _ := m["id"].(string)
+		n := kept[id]
+		if n <= 0 || n == want[id] {
+			continue
+		}
+		m = maps.Clone(m)
+		m["maxOutputTokens"] = n
+		if in := numberOf(m["maxInputTokens"]); in > 0 && in+want[id]-n > 0 {
+			m["maxInputTokens"] = in + want[id] - n
+		}
+		list[i] = m
+	}
+	out := maps.Clone(v)
+	out["models"] = list
+	return out
 }
 
 // vscodeGroupKept is magpie's group v laid over the one in the file, cur,

@@ -199,14 +199,14 @@ func copilotJBWrite(path string) error {
 		}
 	}
 	hidden := map[string]bool{}
-	if raw, ok := edit.GetJSON(path, copilotJBModels); ok {
-		for id, m := range gjson.Parse(raw).Map() {
-			if r := m.Get("isRegistered"); r.Exists() && !r.Bool() {
-				hidden[id] = true
-			}
+	raw, _ := edit.GetJSON(path, copilotJBModels)
+	for id, m := range gjson.Parse(raw).Map() {
+		if r := m.Get("isRegistered"); r.Exists() && !r.Bool() {
+			hidden[id] = true
 		}
 	}
 	models := copilotJBModelsJSON(hidden)
+	copilotJBOutputsKept(path, raw, models)
 	kvs := []edit.KV{
 		{Path: copilotJBConfig, Value: map[string]string{"groupName": magpieID, "apiType": "chatCompletions"}},
 		{Path: copilotJBKey, Value: agentKey(copilotJBID)},
@@ -224,6 +224,34 @@ func copilotJBWrite(path string) error {
 		return nil
 	}
 	return edit.SetJSON(path, set...)
+}
+
+// copilotJBOutputsKept keeps a maxOutputTokens the user typed into one of
+// magpie's models in byok.json at path, in models, magpie's models-config;
+// cur is the file's now (outputsKept, #6308).
+func copilotJBOutputsKept(path, cur string, models map[string]any) {
+	want := map[string]int{}
+	for id, e := range models {
+		m, _ := e.(map[string]any)
+		caps, _ := m["modelCapabilities"].(map[string]any)
+		if n := numberOf(caps["maxOutputTokens"]); n > 0 {
+			want[id] = n
+		}
+	}
+	if len(want) == 0 {
+		return
+	}
+	have := map[string]int{}
+	for id, m := range gjson.Parse(cur).Map() {
+		have[id] = int(m.Get("modelCapabilities.maxOutputTokens").Int())
+	}
+	kept := outputsKept(path, want, have)
+	for id, e := range models {
+		m, _ := e.(map[string]any)
+		if caps, _ := m["modelCapabilities"].(map[string]any); caps != nil && kept[id] > 0 {
+			caps["maxOutputTokens"] = kept[id]
+		}
+	}
 }
 
 // copilotJBModelsJSON is magpie's models-config: the catalog as Copilot

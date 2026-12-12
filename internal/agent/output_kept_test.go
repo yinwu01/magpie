@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/tidwall/gjson"
 	"github.com/yetone/magpie/internal/catalog"
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/provider"
@@ -290,6 +291,93 @@ func TestWorkBuddyKeepsAMaxOutputTypedByHand(t *testing.T) {
 		},
 		func() {
 			if err := workbuddyWrite(path, true); err != nil {
+				t.Fatal(err)
+			}
+		})
+}
+
+// #6308: the same for VS Code's maxOutputTokens in chatLanguageModels.json,
+// on both providers Copilot Chat may have. VS Code holds the window as
+// maxInputTokens plus maxOutputTokens on OpenAI Compatible, so a kept
+// output leaves the input the rest of the window.
+func TestVSCodeKeepsAMaxOutputTypedByHand(t *testing.T) {
+	for _, tc := range []struct {
+		vendor, version, providers string
+	}{
+		{vscodeEndpoint, "0.50.0", `[{"vendor":"copilot"},{"vendor":"customendpoint"},{"vendor":"customoai"}]`},
+		{vscodeOAI, "0.48.1", copilotChat0481Providers},
+	} {
+		t.Run(tc.vendor, func(t *testing.T) {
+			home := outputHome(t)
+			installCopilotChat(t, home, tc.version, tc.providers)
+			c, err := Find("vscodium")
+			if err != nil {
+				t.Fatal(err)
+			}
+			lm := filepath.Join(c.Dir, "chatLanguageModels.json")
+			writeFile(t, c.Path, "{}\n")
+			if err := c.Connect(); err != nil {
+				t.Fatal(err)
+			}
+			const sel = `models.#(id=="relay/deepseek-v4.1-flash")`
+			read := func() string {
+				g, _ := edit.GetJSONItem(lm, vscodeGroupOf(tc.vendor))
+				m := gjson.Get(g, sel)
+				if !m.Exists() {
+					return "none:\n" + readFile(lm)
+				}
+				out := m.Get("maxOutputTokens").Int()
+				if in := m.Get("maxInputTokens").Int(); tc.vendor == vscodeOAI && in+out != 1000000 {
+					t.Fatalf("maxInputTokens %d with maxOutputTokens %d, want a window of 1000000", in, out)
+				}
+				return strconv.FormatInt(out, 10)
+			}
+			checkOutputKept(t, "vscodium "+tc.vendor, 250000, read,
+				func(n int) {
+					var groups []map[string]any
+					if err := json.Unmarshal([]byte(readFile(lm)), &groups); err != nil {
+						t.Fatal(err)
+					}
+					for _, g := range groups {
+						if g["vendor"] != tc.vendor {
+							continue
+						}
+						for _, m := range g["models"].([]any) {
+							if m := m.(map[string]any); m["id"] == "relay/deepseek-v4.1-flash" {
+								m["maxOutputTokens"] = n
+							}
+						}
+					}
+					b, _ := json.Marshal(groups)
+					writeFile(t, lm, string(b))
+				},
+				func() {
+					if err := c.Sync(); err != nil {
+						t.Fatal(err)
+					}
+				})
+		})
+	}
+}
+
+// #6308: the same for Copilot (JetBrains)'s maxOutputTokens in byok.json.
+func TestCopilotJetBrainsKeepsAMaxOutputTypedByHand(t *testing.T) {
+	home := outputHome(t)
+	path := filepath.Join(home, ".config", "github-copilot", "byok.json")
+	a := copilotJetBrainsAt(path, func() bool { return true })
+	if err := a.Apply("provider", magpieID); err != nil {
+		t.Fatal(err)
+	}
+	const at = copilotJBModels + ".relay/deepseek-v4\\.1-flash.modelCapabilities.maxOutputTokens"
+	checkOutputKept(t, "copilot jetbrains", 250000,
+		func() string { v, _ := edit.GetJSON(path, at); return v },
+		func(n int) {
+			if err := edit.SetJSON(path, edit.KV{Path: at, Value: n}); err != nil {
+				t.Fatal(err)
+			}
+		},
+		func() {
+			if err := a.Sync(); err != nil {
 				t.Fatal(err)
 			}
 		})
