@@ -2334,6 +2334,27 @@ func codexIn(at place) *Agent {
 			if err := failover(); err != nil {
 				return err
 			}
+			// the subagents' and memories' models too, each key on its own,
+			// before the move of the model below returns: Codex sends their
+			// turns on the model its config names (#6504)
+			for _, k := range [][2]string{{"agents", "default_subagent_model"},
+				{"memories", "extract_model"}, {"memories", "consolidation_model"}} {
+				t, _ := edit.GetTOMLTable(path, k[0])
+				if !isMagpie(t[k[1]]) {
+					continue
+				}
+				if to := pickedInstead("codex", t[k[1]]); to != "" {
+					if err := edit.SetTOMLKey(path, k[0], k[1], to); err != nil {
+						return err
+					}
+					// an effort the new model lacks fails each spawn
+					if k[0] == "agents" {
+						if err := dropSubEffort(); err != nil {
+							return err
+						}
+					}
+				}
+			}
 			// a magpie model the user has since unchecked in its
 			// provider's list: Codex, the app and the CLI, goes on to the
 			// provider's first pick, as picking it here does (pickedInstead)
