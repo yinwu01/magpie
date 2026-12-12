@@ -122,12 +122,17 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
             }
             assert.ok(parts.bring.w >= 40 && parts.rm.w >= 16, `${where} ${name}: a button is squeezed ${JSON.stringify(parts)}`);
             assert.ok(parts.whole && parts.name.w > 0, `${where} ${name}: its name is cut short ${JSON.stringify(parts.name)}`);
-            // the buttons take a click where they are: nothing lies over them
+            // the buttons take a click where they are: nothing lies over them.
+            // Scrolled to, measured and hit in one go: the app puts back a
+            // scroll that isn't the reader's, a test's own included, and
+            // between two calls the button had moved from where it was measured
             for (const k of ["bring", "rm"]) {
               const sel = k === "bring" ? "button.action" : "button.lib-icon.danger";
-              await r.locator(":scope > " + sel).evaluate((e) => e.scrollIntoView({ block: "center" }));
-              const b = await r.locator(":scope > " + sel).evaluate((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
-              const hit = await page.evaluate(([x, y, sel]) => { const e = document.elementFromPoint(x, y); return e?.closest(sel) ? "" : (e ? e.tagName + "." + e.className + " in " + e.parentElement?.className : "nothing") + " at " + [x, y, innerHeight]; }, [b.x + b.w / 2, b.y + b.h / 2, sel]);
+              const hit = await r.locator(":scope > " + sel).evaluate((b, sel) => {
+                b.scrollIntoView({ block: "center" });
+                const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, e = document.elementFromPoint(x, y);
+                return e?.closest(sel) ? "" : (e ? e.tagName + "." + e.className + " in " + e.parentElement?.className : "nothing") + " at " + [x, y, innerHeight];
+              }, sel);
               assert.equal(hit, "", `${where} ${name}: its ${k} is covered`);
             }
           }
