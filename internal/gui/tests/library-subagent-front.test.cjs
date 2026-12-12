@@ -18,6 +18,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
 const { strings } = require("./strings.cjs");
+const { inEditor } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const HOME = "/Users/me";
@@ -148,11 +149,12 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await ed.waitFor({ state: "detached" });
           return posts.shift();
         };
-        // scrolled to first, as the reader does: a scroll that lands
-        // after the click closes the menu it opened (scrollCloses)
+        // brought into sight by the wheel first (inEditor): Playwright's
+        // own scroll is put back while a field has the focus (modalPin, the
+        // name field from the start), and a scroll that lands after the
+        // click closes the menu it opened (scrollCloses)
         const pick = async (loc) => {
-          await loc.scrollIntoViewIfNeeded();
-          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          await inEditor(page, loc);
           await loc.click();
         };
         const more = ed.locator(".lib-subagentmore"), box = ed.locator(".lib-subagentfrontin"), shape = ed.locator(".lib-subagentshape"), left = ed.locator(".lib-subagentfront-left");
@@ -207,6 +209,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         // none yet: Advanced folded, the box empty; typed for OpenCode
         await open("planner");
         assert.equal(await more.evaluate((d) => d.open), false, "Advanced open with nothing in it");
+        await inEditor(page, more.locator("summary"));
         await more.locator("summary").click();
         await box.waitFor({ state: "visible" });
         await settled(page);
