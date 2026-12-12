@@ -392,7 +392,7 @@ func qwenpawAt(at place, work string, p qwenpawProfile) *Agent {
 		return setPick(v)
 	}
 	return atomic(&Agent{
-		ID: "qwenpaw", Name: "QwenPaw", Icon: "qwenpaw", Spelled: prefixed, NoNames: true,
+		ID: "qwenpaw", Name: "QwenPaw", Icon: "qwenpaw", Spelled: prefixed,
 		Bin: "qwenpaw", Dir: work, Path: path,
 		Notice: func() string { return noticeQwenpaw.String() },
 		Unwire: unwire,

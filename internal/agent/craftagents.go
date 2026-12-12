@@ -257,8 +257,7 @@ func craftAgentsAt(at place) *Agent {
 	}
 	return atomic(&Agent{
 		ID: "craft-agents", Name: "Craft Agents", Icon: "craft-agents-color", Aliases: []string{"craft", "craftagents", "craft-agent"},
-		Spelled: prefixed, NoNames: true,
-		Dir: dir, Path: path,
+		Spelled: prefixed, Dir: dir, Path: path,
 		// its config folder once it has run, else its app
 		detect: func() bool {
 			return isDir(dir) || (&Agent{ID: "craft-agents"}).HasApp()
