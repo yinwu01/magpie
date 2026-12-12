@@ -56,15 +56,29 @@ type detectRun struct {
 // again for every list, so a look is known by the agent's id and the
 // files it looks at, not by the *Agent.
 func (a *Agent) answer(what string, f func() bool) (ok, known bool) {
+	return waitLook(a.startLook(what, f))
+}
+
+// startLook starts f unless a look of the same key is out, and gives the
+// look to wait on. Its detectWait runs from its start, so a pass that
+// starts every agent's look before it waits on any (detectedAll) waits
+// one detectWait in all, not one for each look that hangs.
+func (a *Agent) startLook(what string, f func() bool) (string, *detectRun) {
 	key := strings.Join([]string{what, a.ID, a.WSL, a.Path, a.Dir, a.Bin}, "\x00")
 	detects.Lock()
+	defer detects.Unlock()
 	l := detects.out[key]
 	if l == nil {
 		l = &detectRun{done: make(chan struct{}), deadline: time.Now().Add(detectWait)}
 		detects.out[key] = l
 		go l.run(key, f)
 	}
-	detects.Unlock()
+	return key, l
+}
+
+// waitLook waits for l until its deadline, then gives the last answer of
+// its key, as answer says.
+func waitLook(key string, l *detectRun) (ok, known bool) {
 	t := time.NewTimer(time.Until(l.deadline))
 	defer t.Stop()
 	select {
@@ -81,6 +95,29 @@ func (a *Agent) answer(what string, f func() bool) (ok, known bool) {
 	defer detects.Unlock()
 	ok, known = detects.last[key]
 	return ok, known
+}
+
+// detectAnswer is what DetectedAnswer gave for one agent.
+type detectAnswer struct{ ok, known bool }
+
+// detectedAll is DetectedAnswer of each of all, in order, with every look
+// started before any is waited on: with several looks hung at once
+// (approval of another app's data stuck on a Mac, under a folder they
+// share), a pass waits about one detectWait, not one for each (#9662).
+func detectedAll(all []*Agent) []detectAnswer {
+	type started struct {
+		key string
+		l   *detectRun
+	}
+	looks := make([]started, len(all))
+	for i, a := range all {
+		looks[i].key, looks[i].l = a.startLook("detected", a.detected)
+	}
+	out := make([]detectAnswer, len(all))
+	for i, s := range looks {
+		out[i].ok, out[i].known = waitLook(s.key, s.l)
+	}
+	return out
 }
 
 func (l *detectRun) run(key string, f func() bool) {
@@ -116,16 +153,18 @@ func (l *detectRun) result() bool {
 // hasn't answered with none answered before: unknown, not missing. What
 // writes down every agent's settings (backup.Collect, profile.Snapshot)
 // stops on it, rather than writing such an agent as not here.
-func DetectedKnown() ([]*Agent, error) {
+func DetectedKnown() ([]*Agent, error) { return detectedKnownIn(All()) }
+
+func detectedKnownIn(all []*Agent) ([]*Agent, error) {
 	var out []*Agent
 	var unknown []string
-	for _, a := range All() {
-		ok, known := a.DetectedAnswer()
-		if !known {
+	for i, ans := range detectedAll(all) {
+		a := all[i]
+		if !ans.known {
 			unknown = append(unknown, a.Name)
 			continue
 		}
-		if ok && !a.Nested {
+		if ans.ok && !a.Nested {
 			out = append(out, a)
 		}
 	}

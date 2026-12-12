@@ -969,11 +969,12 @@ func Detected() []*Agent { return DetectedIn(All()) }
 // DetectedIn is Detected among all, a list of All() the caller has built
 // already: a page that lists the agents and looks them up by name builds
 // All once, not once for each.
+// Every agent's look starts before any is waited on (detectedAll).
 func DetectedIn(all []*Agent) []*Agent {
 	var out []*Agent
-	for _, a := range all {
-		if a.Detected() && !a.Nested {
-			out = append(out, a)
+	for i, ans := range detectedAll(all) {
+		if ans.ok && !all[i].Nested {
+			out = append(out, all[i])
 		}
 	}
 	return out

@@ -184,3 +184,48 @@ func TestHungSharedReadLeavesSharedHereUnknown(t *testing.T) {
 		t.Fatalf("%d looks at the sharedApp started, want the one SharedHere's look made", n)
 	}
 }
+
+// lookPair is two agents whose looks answer at once, but the first's only
+// once the second's has started: asked one after another, the first waits
+// out its detectWait unanswered, and only then is the second started.
+func lookPair(t *testing.T, id string) []*Agent {
+	t.Helper()
+	release := make(chan struct{})
+	t.Cleanup(func() {
+		close(release)
+		detectsDone(t)
+	})
+	second := make(chan struct{})
+	dir := t.TempDir()
+	return []*Agent{
+		{ID: id + "-first", Name: "First", Dir: filepath.Join(dir, "first"), detect: func() bool {
+			select {
+			case <-second:
+			case <-release:
+			}
+			return true
+		}},
+		{ID: id + "-second", Name: "Second", Dir: filepath.Join(dir, "second"), detect: func() bool {
+			close(second)
+			return true
+		}},
+	}
+}
+
+// A pass over the agents starts every look before it waits on any, so
+// looks that hang together cost one detectWait between them, not one
+// each in turn (#9662).
+func TestDetectedInStartsEveryLookFirst(t *testing.T) {
+	if got := DetectedIn(lookPair(t, "magpie-test-pair-in")); len(got) != 2 {
+		t.Fatalf("DetectedIn found %d of 2 agents: the second's look started only after the first's wait ran out", len(got))
+	}
+}
+
+// DetectedKnown, what a backup, a sync or a saved profile asks, is held
+// to the same one wait: neither look is left unknown.
+func TestDetectedKnownStartsEveryLookFirst(t *testing.T) {
+	got, err := detectedKnownIn(lookPair(t, "magpie-test-pair-known"))
+	if err != nil || len(got) != 2 {
+		t.Fatalf("DetectedKnown found %d of 2 agents (%v): the second's look started only after the first's wait ran out", len(got), err)
+	}
+}
