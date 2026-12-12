@@ -326,6 +326,36 @@ func ccJoin(copies, branches map[string]string) map[string]string {
 	return out
 }
 
+// copySubagents is, for each session (by key) copies are kept in, its
+// copies' subagent files. Claude Code leaves a subagent's file in the
+// folder of the session it ran in only, so after a fork that went on the
+// subagents run before it are the copy's files alone, and the row of the
+// session it is kept in lists and counts them, as the stats do
+// (ccCopyStates; #4054).
+func copySubagents(copies map[string]string, groups map[string][]file) map[string][]file {
+	var out map[string][]file
+	for k, keeper := range copies {
+		for _, f := range groups[k] {
+			if !f.main {
+				if out == nil {
+					out = map[string][]file{}
+				}
+				out[keeper] = append(out[keeper], f)
+			}
+		}
+	}
+	return out
+}
+
+// withSubagents is fs and subs in a new slice, fs itself when subs is
+// empty: assemble sorts what it is given in place.
+func withSubagents(fs, subs []file) []file {
+	if len(subs) == 0 {
+		return fs
+	}
+	return slices.Concat(fs, subs)
+}
+
 // copiesByKeeper is the ids of the copies kept in each session, by its key.
 func copiesByKeeper(copies map[string]string, groups map[string][]file) map[string][]string {
 	if len(copies) == 0 {

@@ -400,14 +400,14 @@ func listAgentWith(agent string, all []file, quick bool) []Managed {
 		taskTitles = codexSubagentTaskTitles(mine)
 	}
 	copies, branches := ccFamily(mine)
-	copyIDs := copiesByKeeper(copies, groups)
+	copyIDs, copySubs := copiesByKeeper(copies, groups), copySubagents(copies, groups)
 	price, titles := pricer(), codexTitleOf()
 	out := []Managed{}
 	for k, fs := range groups {
 		if copies[k] != "" {
 			continue
 		}
-		s, _ := assemble(fs, price, titles)
+		s, _ := assemble(withSubagents(fs, copySubs[k]), price, titles)
 		s.Copies = copyIDs[k]
 		setBranch(&s, branches[k], groups)
 		setSessionCodexIdentity(&s, identities)

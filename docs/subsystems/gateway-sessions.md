@@ -1276,7 +1276,8 @@ and `Find` lists every agent's files and puts the newest 200 sessions
 together for the one asked for, 4-5s a page over ~3000 sessions
 (hdhfhf_hdh219 on X). A Claude Code session is read from every Claude
 Code session's own file (what `ccFamily` judges copies and branches by)
-and its own subagents' and workflow agents' files; a Codex thread from
+and its own subagents' and workflow agents' files, and its copies'
+subagents' files; a Codex thread from
 the Codex rollouts on this computer (its identity and task title). No
 other agent's folders and no WSL distro are listed. What it gives is
 `Find`'s, with `copies` set as the listing sets them, also for a session
@@ -2400,7 +2401,11 @@ compaction the copy starts at the compaction's summary
 are grouped by their first message and their compactions' summaries. A file
 whose last message and first message another file of the group holds is a
 copy: not listed, its id in `Copies`, counted in the stats only for what the
-keeper doesn't hold (`ccRest`). A file that holds what came before the
+keeper doesn't hold (`ccRest`) and its subagents' files. Claude Code leaves a
+subagent's file in the folder of the session it ran in only, so the keeper's
+row (List, Find, Get, FindOne, ListAgent) lists and counts its copies'
+subagents too (`copySubagents`, #4054); the copy's own rest is still in the
+stats only. A file that holds what came before the
 other's start (the compaction the fork started after) is never that one's
 copy. What is left of the group went on apart and is one conversation: the
 head is the file that holds the others' first message as they don't hold

@@ -467,6 +467,31 @@ func TestClaudeForkedSessionsSubagentIsCounted(t *testing.T) {
 	if sessions.Input != want.Input || sessions.Output != want.Output {
 		t.Errorf("sessions' tokens = %d in, %d out; want %d in, %d out", sessions.Input, sessions.Output, want.Input, want.Output)
 	}
+	// the fork's row is the conversation, the subagent run before the
+	// fork too, in each of the lists (#4054)
+	var managed Session
+	for _, m := range ListAgent("claude") {
+		if m.ID == ccSubagentFork {
+			managed = m.Session
+		}
+	}
+	var listed Session
+	for _, s := range List(0) {
+		if s.ID == ccSubagentFork {
+			listed = s
+		}
+	}
+	found, _ := Find("claude", ccSubagentFork)
+	one, _ := FindOne("claude", ccSubagentFork)
+	got, _ := Get("claude:" + ccSubagentFork)
+	for name, s := range map[string]Session{"ListAgent": managed, "List": listed, "Find": found, "FindOne": one, "Get": got} {
+		if s.Input != want.Input || s.Output != want.Output {
+			t.Errorf("%s: the fork's row has %d in, %d out; want %d in, %d out", name, s.Input, s.Output, want.Input, want.Output)
+		}
+		if !slices.ContainsFunc(s.Subagents, func(sa Subagent) bool { return sa.ID == "a889d0f781e3c8503" }) {
+			t.Errorf("%s: the fork's row lists subagents %v, want a889d0f781e3c8503", name, s.Subagents)
+		}
+	}
 }
 
 // A /branch made after a compaction holds only the summary and what

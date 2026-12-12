@@ -3,6 +3,7 @@ package sessions
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/yetone/magpie/internal/dirent"
 	"github.com/yetone/magpie/internal/provider"
@@ -63,6 +64,25 @@ func findOne(agent, id string) (Session, bool) {
 		refresh(want, nil)
 		groups := byKey(mains, nil)
 		copies, branches := ccFamily(mains)
+		if copies[key] == "" {
+			// its copies' subagents, beside each copy's own file, as the
+			// listing has them (copySubagents)
+			var subs []file
+			for _, f := range mains {
+				if copies[f.key] != key {
+					continue
+				}
+				sid := strings.TrimPrefix(f.key, "claude:")
+				ccSubagents(filepath.Join(strings.TrimSuffix(f.path, ".jsonl"), "subagents"), sid, 0, func(dir, name, _ string, _ bool) {
+					subs = append(subs, file{agent: "claude", key: f.key, path: filepath.Join(dir, name)})
+				})
+			}
+			if len(subs) > 0 {
+				subs = statFiles(subs, true)
+				refresh(subs, nil)
+				own = withSubagents(own, subs)
+			}
+		}
 		s, ok := assemble(own, pricer(), codexTitleOf())
 		if !ok {
 			listed(&s)

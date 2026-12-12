@@ -2374,7 +2374,7 @@ func listing(limit, made int) ([]Session, int, bool) {
 	taskTitles := codexSubagentTaskTitles(files)
 
 	copies, branches := ccFamily(files)
-	copyIDs := copiesByKeeper(copies, groups)
+	copyIDs, copySubs := copiesByKeeper(copies, groups), copySubagents(copies, groups)
 
 	// made for the page at once, not grown an append at a time (#2278)
 	out := make([]Session, 0, min(limit, len(keys)))
@@ -2382,7 +2382,7 @@ func listing(limit, made int) ([]Session, int, bool) {
 		if copies[k] != "" {
 			continue
 		}
-		if s, ok := assemble(groups[k], price, titles); ok {
+		if s, ok := assemble(withSubagents(groups[k], copySubs[k]), price, titles); ok {
 			s.Copies = copyIDs[k]
 			setBranch(&s, branches[k], groups)
 			setSessionCodexIdentity(&s, identities)
@@ -3683,23 +3683,32 @@ func get(key string) (s Session, ok, found bool) {
 	} else {
 		refresh(fs, files)
 	}
-	s, ok = assemble(fs, pricer(), codexTitleOf())
-	setSessionCodexIdentity(&s, identities)
-	setSessionCodexTaskTitle(&s, taskTitles)
+	var groups map[string][]file
+	var branches map[string]string
 	if parserFor(fs[0].agent).claude {
 		// judged with the files of its agent cache has read, as the
 		// listing judges them
 		var mine []file
-		groups := map[string][]file{}
+		groups = map[string][]file{}
 		for _, f := range files {
 			if f.agent == fs[0].agent {
 				mine = append(mine, f)
 				groups[f.key] = append(groups[f.key], f)
 			}
 		}
-		_, branches := ccFamily(mine)
-		setBranch(&s, branches[key], groups)
+		var copies map[string]string
+		copies, branches = ccFamily(mine)
+		if copies[key] == "" {
+			if subs := copySubagents(copies, groups)[key]; len(subs) > 0 {
+				refresh(subs, files)
+				fs = withSubagents(fs, subs)
+			}
+		}
 	}
+	s, ok = assemble(fs, pricer(), codexTitleOf())
+	setSessionCodexIdentity(&s, identities)
+	setSessionCodexTaskTitle(&s, taskTitles)
+	setBranch(&s, branches[key], groups)
 	return s, ok, true
 }
 
