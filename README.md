@@ -1,12 +1,12 @@
 # magpie 补丁清单（yinwu01，2026-12-12 这一轮）
 
-接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。例外：#6372 和下表的 #6373 改 agentcompact.js 的同一条语句，取了一个之后另一个要手工合并。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
+接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。例外两处，取了其中一个之后另一个要手工合并：#6372 和下表的 #6373 改 agentcompact.js 的同一条语句；#8290 和 #9778 改 docs/subsystems/provider-plugins.md 的同一段（这两个提交的代码部分合并无冲突）。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 43 个提交里 28 个改了产品代码，15 个只改测试；42 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 2 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
+这一轮 44 个提交里 29 个改了产品代码，15 个只改测试；43 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 2 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
 
 上一轮有两个提交因为下面两点没有合（yetone 写在 #8656 和 #6373 里），这一轮避开了：没有提交改 `rowSource`、`logSource` 列表里的文件；改到核心脚本的 #8722 在正文里写了 `TestCoreScriptBudget` 的结果，没有超出预算。只延长 Go 测试在高负载下等待时间的改动这一轮没有做（只改 Go 测试的 #9751、#6777 改的是测试之间遗留的状态）。
 
-## 这一轮的新提交（43 个）
+## 这一轮的新提交（44 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -36,6 +36,7 @@
 | [#6372](https://github.com/yetone/magpie/issues/6372) | 在 Codex 设置里选记忆模型后，Agents 页面不再上移：上下文窗口那一行和重绘同时画出（Chromium 原先上移 80 到 112px）。与 12-09 那一页的 #6373（1f5bd869）改 agentcompact.js 的同一条语句，两个都取时要手工合并。 | [`98734a03`](https://github.com/yinwu01/magpie/commit/98734a03d5ebc6617a6aebe093965e8a9c5e6c74) agents: picking Codex's memories model keeps the page in place (#6372)<br>分支 `fix/6372-memories-pick-scroll` | 代码 |
 | [#6308](https://github.com/yetone/magpie/issues/6308) | VS Code 和 Copilot (JetBrains) 里手动改过的 maxOutputTokens 在同步后保留，直到用户在 magpie 里设置 Max output；这次改动之前手动填的值没有记录，会被覆盖一次。issue 标题里的 route.go 只有 outputOr 的定义，没有写文件的调用，没有可改的地方；dsh 0.1.5 之前的 llm-deepseek 条目（dshMaxTokens）没有改。 | [`1b2e51e4`](https://github.com/yinwu01/magpie/commit/1b2e51e4e1a681458f3ebfe22527911de5146ea4) agent: VS Code and Copilot (JetBrains) keep a max output typed by hand (#6308)<br>分支 `fix/6308-output-kept-editors` | 代码 |
 | [#5977](https://github.com/yetone/magpie/issues/5977) | 组内嵌套分组的按时段规则在时段结束后，会在新一轮把会话交还给分组的正常路由（该分组另有一条未暂停、当前时段成立或不限时段、且指向同一成员的规则时，会话仍留在缓存所在的 key 或账号上），路由页也写明是哪个嵌套分组的哪条规则。 | [`48d778a3`](https://github.com/yinwu01/magpie/commit/48d778a3109e4a697e53d545eed357391393539d) routing: a nested group's hours rule gives its conversation back too (#5977)<br>分支 `fix/5977-nested-hours` | 代码 |
+| [#5072](https://github.com/yetone/magpie/issues/5072) | OpenCode 1.x 数据库（message 表）里分叉会话复制过去的回复，在用量页和会话页只按原会话计一次；升级前已读过的分叉会话，用量页要等它再有改动才更正；OpenCode 2 的 session_message 和 JSON storage/ 未处理。 | [`a8367ca5`](https://github.com/yinwu01/magpie/commit/a8367ca5a3edeb9d11720351f61fcd507fe39832) sessions: an OpenCode fork's copied replies are counted once (#5072)<br>分支 `fix/5072-opencode-fork-copies` | 代码 |
 | [#4181](https://github.com/yetone/magpie/issues/4181) | 经 Codex 登录、付费 ChatGPT 套餐下的 codex-auto-review 调用不再计入 Codex 窗口的总量估算和花费估算，也不再使窗口被判为由额度外付费；Free 套餐的调用和经 ChatGPT API 账户的调用仍计入；过去周期按账户当前的套餐判断。 | [`6404450f`](https://github.com/yinwu01/magpie/commit/6404450fba6ad0f0cc881d2e168d2cfa4e5bd673) usage: a Codex window's whole leaves out reviews that no window counts (#4181)<br>分支 `fix/4181-review-holds` | 代码 |
 | [#4054](https://github.com/yetone/magpie/issues/4054) | Claude 会话分叉后，副本归入的那一行（List、Find、Get、FindOne、ListAgent）现在列出并计入副本的 subagent 文件；压缩前的消息已由 f594b452e 处理；副本自己独有的消息（/rewind 留下的部分）仍只计入统计、不进这一行，issue 保持打开。 | [`18026465`](https://github.com/yinwu01/magpie/commit/180264655cebf7eef7e248a2444a29b245a867ae) sessions: the row a Claude copy is kept in lists and counts its subagents (#4054)<br>分支 `fix/4054-copy-row-subagents` | 代码 |
 | [#9942](https://github.com/yetone/magpie/issues/9942) | library-subagents 在点文件路径按钮前先按一下编辑面板的标题栏，解除聚焦的 Name 字段对滚动位置的固定（modalPin），WebKit 下点击不再被其他元素拦截。只改了测试，app.js 没有改。issue 里提到 Safari 或 WebKit 应用的用户可能同样点不到这个按钮：提交正文按代码判断用户自己的滚轮或按键会解除固定，没有在 Safari 上核对。原因和 #9941 相同（b083d5a85 的 modalPin）；两处改法不同：这里在点击前按一下标题栏解除固定，#9941 用 reader.cjs 的 inEditor 以滚轮滚动。 | [`a6344964`](https://github.com/yinwu01/magpie/commit/a634496499281afd752fc8f0438852ecb9035019) gui tests: library-subagents lets the held Name field go before a click (#9942)<br>分支 `fix/9942-subagent-path-bar` | 测试 |
