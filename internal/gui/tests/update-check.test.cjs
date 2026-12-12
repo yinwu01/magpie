@@ -72,6 +72,14 @@ function fresh(over) {
   return { update: { state: "latest", current: "0.1.400" }, posts: 0, gets: 0, freshGets: 0, inflight: 0, holdPost: false, holdGets: false, ...over };
 }
 
+// A click resolves once the event is dispatched; the fake hears the request
+// it sends later, on a busy machine after the next line has run (#4554). A
+// count is waited for, never read straight after a click.
+const until = async (ok, what) => {
+  for (const end = Date.now() + 5000; Date.now() < end; await new Promise((go) => setTimeout(go, 20))) if (ok()) return;
+  assert.fail("timed out waiting for " + what);
+};
+
 const viewTop = (page) => page.locator("#view-settings").evaluate((v) => v.scrollTop);
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
@@ -138,6 +146,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(await viewTop(page), top, "the click must not scroll the page");
         assert.equal(await button.isDisabled(), true, "the button stays, dimmed");
         assert.equal((await row.locator(".sub").textContent()).trim(), w.checking);
+        await until(() => ctl.posts > 0, "the check's POST");
         assert.equal(ctl.posts, 1, "one check was asked for");
         // the handler itself, not the disabled button: a second click is ignored
         await button.evaluate((b) => { const fn = b.onclick; fn(); fn(); });
@@ -178,6 +187,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await button.waitFor();
         await showRow(page, row);
         await button.click();
+        await until(() => ctl.posts > 0, "the check's POST");
         assert.equal(ctl.posts, 1);
         await page.evaluate(() => renderSettings());
         const again = rowOf(page, w.version);
@@ -252,6 +262,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(cut, false, "the reason must not be cut off");
         const download = row.locator("button", { hasText: lang === "zh" ? "下载" : "Download" });
         await download.click();
+        await until(() => opened.length > 0, "the release page's open");
         assert.deepEqual(opened, [{ url }]);
 
         // a later state is one line again
