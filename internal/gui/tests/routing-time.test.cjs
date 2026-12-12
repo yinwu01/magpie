@@ -10,7 +10,8 @@
 // ("9：00", "18") is that time, and the hours take a new rule's empty
 // intent box's place (MinglunZhu on X: the time was awkward to set). A
 // conversation a rule's hours sent somewhere goes where the group routes
-// it once they are over, and the trace says so. In English and Chinese.
+// it once they are over, and the trace says so, a group's rule in the
+// group included (#5977). In English and Chinese.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -46,10 +47,21 @@ const morning = {
   affinity: { why: "hours", last: "b", turn: 3 },
   rule: { turn: 3, tokens: 9000, ended: 1 },
 };
+// the same by a group in the group (#5977): the outer group has no rule,
+// the nested group's rule 1 is the one whose hours ended
+const nestedMorning = {
+  ...morning, id: 9, seq: 9, rule: undefined,
+  nested: [{ group: "group/night", name: "Night", rule: { turn: 3, tokens: 9000, ended: 1 } }],
+};
+// and with a rule of that group matching by day, no rule number to give
+const nestedMatched = {
+  ...nestedMorning, id: 10, seq: 10,
+  nested: [{ group: "group/night", name: "Night", rule: { n: 2, use: "a/glm", when: ["tokens 1"], turn: 3, tokens: 9000 } }],
+};
 
 const words = {
-  en: { cond: "22:00–08:00 Mon–Fri", story: "rule 1 matches — 22:00–08:00 Mon–Fri —", night: "runs past midnight, into the next day", every: "every day", weekdays: "weekdays", sat: "Sat", monSat: "Mon–Sat", edit: "Edit", add: "Add a rule", save: "Save", hours: "Hours and days", over: "by rule 1, but the rule's hours are over, so turn 3 goes where the group routes it." },
-  zh: { cond: "周一–周五 22:00–08:00", story: "规则 1", night: "跨过午夜，到第二天", every: "每天", weekdays: "工作日", sat: "周六", monSat: "周一–周六", edit: "编辑", add: "添加规则", save: "保存", hours: "时段", over: "依据的是规则 1，但该规则的时段已过，所以第 3 轮" },
+  en: { cond: "22:00–08:00 Mon–Fri", story: "rule 1 matches — 22:00–08:00 Mon–Fri —", night: "runs past midnight, into the next day", every: "every day", weekdays: "weekdays", sat: "Sat", monSat: "Mon–Sat", edit: "Edit", add: "Add a rule", save: "Save", hours: "Hours and days", over: "by rule 1, but the rule's hours are over, so turn 3 goes where the group routes it.", overNested: "by rule 1 of Night, but the rule's hours are over, so turn 3 goes where the group routes it.", overMatched: "by a rule whose hours are over, so turn 3 goes where the group routes it." },
+  zh: { cond: "周一–周五 22:00–08:00", story: "规则 1", night: "跨过午夜，到第二天", every: "每天", weekdays: "工作日", sat: "周六", monSat: "周一–周六", edit: "编辑", add: "添加规则", save: "保存", hours: "时段", over: "依据的是规则 1，但该规则的时段已过，所以第 3 轮", overNested: "依据的是 Night 的规则 1，但该规则的时段已过，所以第 3 轮", overMatched: "依据的规则时段已过，所以第 3 轮" },
 };
 
 function serve(lang, posts, routes = [route]) {
@@ -200,18 +212,25 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     test(`${engine} ${lang}: the rule's hours over, the conversation goes back`, async (t) => {
       const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
       t.after(() => browser.close());
-      const page = await (await browser.newContext({ viewport: { width: 1100, height: 1400 }, timezoneId: "Asia/Shanghai" })).newPage();
-      page.setDefaultTimeout(5000);
-      page.setDefaultNavigationTimeout(60000);
-      const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
-      await page.route("**/*", serve(lang, [], [morning]));
-      await page.goto("http://magpie.test/?view=routing");
-      // the caption under the stage tells it
-      const said = () => document.body.innerText + "\n" + (document.querySelector(".rt-cap")?.textContent || "");
-      await page.waitForFunction((s) => (document.body.innerText + "\n" + (document.querySelector(".rt-cap")?.textContent || "")).includes(s), w.over)
-        .catch(async (e) => { throw new Error(`${e.message}: ${await page.evaluate(said)}`); });
-      assert.deepEqual(errors, []);
+      // the group's own rule, a group's in it, and that group's rule
+      // matching by day with no ended rule to name (#5977)
+      for (const [r, want, not] of [[morning, w.over], [nestedMorning, w.overNested, "undefined"], [nestedMatched, w.overMatched, "undefined"]]) {
+        const page = await (await browser.newContext({ viewport: { width: 1100, height: 1400 }, timezoneId: "Asia/Shanghai" })).newPage();
+        page.setDefaultTimeout(5000);
+        page.setDefaultNavigationTimeout(60000);
+        const errors = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.route("**/*", serve(lang, [], [r]));
+        await page.goto("http://magpie.test/?view=routing");
+        // the caption under the stage tells it
+        const said = () => document.body.innerText + "\n" + (document.querySelector(".rt-cap")?.textContent || "");
+        await page.waitForFunction((s) => (document.body.innerText + "\n" + (document.querySelector(".rt-cap")?.textContent || "")).includes(s), want)
+          .catch(async (e) => { throw new Error(`${e.message}: ${await page.evaluate(said)}`); });
+        const text = await page.evaluate(said);
+        assert(!text.includes(",,") && !text.includes("rule 0") && !text.includes("规则 0") && (!not || !text.includes(not)), `route ${r.id}: ${text}`);
+        assert.deepEqual(errors, []);
+        await page.close();
+      }
     });
   }
 }

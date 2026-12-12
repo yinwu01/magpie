@@ -81,7 +81,9 @@ type RuleHit struct {
 	// cheaper provider at night, the usual one by day). No rule puts a
 	// member first this turn, and the vendor's cache of the night's member
 	// doesn't keep the conversation there (affine's "hours"): it goes
-	// where the group routes it, as a new conversation would
+	// where the group routes it, as a new conversation would. A group in
+	// the group's is read for that before affine, as its own hit comes
+	// after it (nestedHoursOver)
 	Ended int `json:"ended,omitempty"`
 	// Stay: the rule the turn's own intent matched, and the member it
 	// names, which the conversation didn't move to (keepsMember): the
@@ -599,10 +601,8 @@ func ruleFor(key string, g provider.Group, ms []provider.Member, req *Request, a
 		hit.N, hit.Use, hit.More, hit.When = tr.n, r.Use, r.More, r.Conditions()
 		ruleIntent = cmp.Or(tr.ruleIntent, tr.intent)
 	}
-	if had && hit.Use == "" && tr.use != "" && tr.n >= 1 && tr.n <= len(g.Rules) {
-		if r := g.Rules[tr.n-1]; r.Use == tr.use && r.Time != nil && !r.Time.Holds(now) {
-			hit.Ended = tr.n
-		}
+	if had && hit.Use == "" && hoursEnded(g, tr, now) {
+		hit.Ended = tr.n
 	}
 	defer noteRules() // once turnRules is let go
 	turnRules.Lock()
@@ -1269,6 +1269,67 @@ func (s *Server) nestedRules(at string, req *Request, agent string, ask classifi
 		}
 	}
 	return out, keys, cands, pl
+}
+
+// hoursEnded reports whether tr, the group's record of the
+// conversation's last turn, went to its member by a rule of hours that are
+// over at now (RuleHit.Ended).
+func hoursEnded(g provider.Group, tr turnRule, now time.Time) bool {
+	if tr.use == "" || tr.n < 1 || tr.n > len(g.Rules) {
+		return false
+	}
+	r := g.Rules[tr.n-1]
+	return r.Use == tr.use && r.Time != nil && !r.Time.Holds(now)
+}
+
+// nestedHoursOver reports whether a group in the group sent the
+// conversation's last turn, by a rule of hours that are over now, to the
+// one that answered it last (the conversation's stick, key): RuleHit.Ended
+// of a group one level down or more, for affine's "hours" (#5977). Their
+// own hits are known only once affinity has put a member first
+// (nestedRules), and a group's record stays as it was while turns go
+// elsewhere: only the record of the one that answered counts. Nor does one
+// whose group has another rule, its hours holding or none, that names the
+// member too (keepsByDay): that rule may match by day and put the member
+// first again, and before, the conversation stayed on the account it was
+// cached on. at is the outer group's rule key, as nestedRules builds on it.
+func nestedHoursOver(at string, ms []provider.Member, key string) bool {
+	sticks.Lock()
+	st, had := stickOf(key)
+	sticks.Unlock()
+	if !had {
+		return false
+	}
+	now := ruleClock()
+	seen := map[string]bool{}
+	for _, m := range ms {
+		k := at
+		for _, sub := range m.Via {
+			k += ">" + sub.ID
+			if !sub.Ruled() || seen[k] {
+				continue
+			}
+			seen[k] = true
+			turnRules.Lock()
+			tr, ok := ruleOf(k)
+			turnRules.Unlock()
+			if ok && now.Sub(tr.at) <= stickKeep && tr.by.model == st.model && tr.by.rest == st.rest && hoursEnded(sub, tr, now) && !keepsByDay(sub, tr, now) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// keepsByDay reports whether a rule of g's other than tr's, not paused and
+// with no hours or hours that hold at now, names tr's member.
+func keepsByDay(g provider.Group, tr turnRule, now time.Time) bool {
+	for i, r := range g.Rules {
+		if i != tr.n-1 && !r.Pause && (r.Time == nil || r.Time.Holds(now)) && slices.Contains(r.Uses(), tr.use) {
+			return true
+		}
+	}
+	return false
 }
 
 // named reports whether m is the group's member id: the model, or one of

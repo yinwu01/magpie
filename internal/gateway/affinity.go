@@ -126,7 +126,8 @@ type Affinity struct {
 	// routed any other way stood in for one listed ahead of it that
 	// couldn't take the conversation, and a member ahead is ready first
 	// at a new turn: backFromStandIn), "hours" (a group's rule by hours
-	// sent its last turn there and they are over: RuleHit.Ended),
+	// sent its last turn there and they are over: RuleHit.Ended, or a
+	// group's in the group, nestedHoursOver),
 	// "credits" (a Codex account gone
 	// onto its credits answered it, set to spend them only after
 	// everything else, and one not on its credits leads: lastBehind),
@@ -1004,7 +1005,8 @@ func affineAt(key, scope, mode string, rotate, spread, inOrder, hoursOver bool, 
 		a.Why = "back"
 	case !a.Within && hoursOver && !rotate && mode == "" && at > 0:
 		// a rule's hours sent the conversation's last turn here, and they
-		// are over (RuleHit.Ended; MinglunZhu on X: a cheaper provider at
+		// are over (RuleHit.Ended, or nestedHoursOver for a group in the
+		// group's rule, #5977; MinglunZhu on X: a cheaper provider at
 		// night, the usual one by day): the new turn goes where the group
 		// routes it, whatever this one cached, or a conversation begun at
 		// night stayed on the night's provider all day by its cache.

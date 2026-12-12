@@ -4419,7 +4419,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 	// of a request with three): the account it stays on and the turn's
 	// trace (convOf) read the one hash
 	convID := sync.OnceValue(func() string { return conversationID(r.Header, body) })
-	cands, pl, aff, stuck := affineAt(stickKeyOf(scope, r.Header, affinityIDOf(r.Header, convID)), scope, mode, rotate, spread, inOrder, hit != nil && hit.Ended > 0, r.Header, from, plain, cands, pl)
+	// a rule's hours that sent the last turn where it went are over: the
+	// group's own rule, or a group's in it (#5977)
+	stickAt := stickKeyOf(scope, r.Header, affinityIDOf(r.Header, convID))
+	hoursOver := hit != nil && hit.Ended > 0 || ruleReq != nil && mode == "" && !rotate && nestedHoursOver(ruleAt, ms, stickAt)
+	cands, pl, aff, stuck := affineAt(stickAt, scope, mode, rotate, spread, inOrder, hoursOver, r.Header, from, plain, cands, pl)
 	if isGroup && g.NoReroute && mode == provider.AffinityStrict && aff.Why == "gone" {
 		// the key or account a strict conversation is on is gone from
 		// the group, and the user set it to be refused then, not routed
