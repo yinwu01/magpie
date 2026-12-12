@@ -62,7 +62,7 @@
 
 ## 12-09 那一页上还没合的提交（18 个）
 
-提交都没有改动过。“仍可无冲突合并”是指 12-12 21:52Z 用 `git merge-tree` 把提交和 `origin/main` `3e5d6c017b` 合并，没有冲突；没有重新运行测试。
+提交都没有改动过。“仍可无冲突合并”是指 12-12 23:28Z 用 `git merge-tree` 把提交和 `origin/main` `3e5d6c017b` 合并，没有冲突；没有重新运行测试。
 
 | Issue | 提交 | 现在的情况 |
 | --- | --- | --- |
@@ -93,4 +93,4 @@
 git fetch https://github.com/yinwu01/magpie fix/9976-spawn-desk-list && git cherry-pick FETCH_HEAD
 ```
 
-生成时 `origin/main` 在 `3e5d6c017b`，表里每个提交都核对过确实在 fork 的对应分支顶端。
+生成时 `origin/main` 在 `3e5d6c017b`，表里每个提交都核对过确实在 fork 的对应分支顶端。新提交的 issue 是否还开着、帖子里有没有别人的补丁、main 上有没有标题带同一编号的提交：12-12 23:27Z 核对过（当时 main 在 `3e5d6c017b`）。
