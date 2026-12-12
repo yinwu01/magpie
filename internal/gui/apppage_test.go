@@ -292,8 +292,8 @@ func TestAppPageTurnsDownBadChoices(t *testing.T) {
 // `magpie web`'s (webPage).
 func TestAppPageBrowserIsATab(t *testing.T) {
 	onePortHome(t)
-	webPage.Store(false)
-	t.Cleanup(func() { webPage.Store(false) })
+	was := webPage.Swap(false)
+	t.Cleanup(func() { webPage.Store(was) })
 	b := appWebHost{webHost{}, nil}
 	if !isWeb(b) || ownWeb(b) {
 		t.Fatalf("isWeb %v, ownWeb %v", isWeb(b), ownWeb(b))

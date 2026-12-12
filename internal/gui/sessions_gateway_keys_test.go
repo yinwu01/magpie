@@ -30,8 +30,9 @@ func TestGatewayModeStatsNameTheGatewaySessions(t *testing.T) {
 		time.Sleep(midnight.Add(30 * time.Minute).Sub(now))
 		sessions.Reset()
 		forgetStats()
+		wasWeb := webPage.Load()
 		t.Cleanup(func() {
-			webPage.Store(false)
+			webPage.Store(wasWeb)
 			ownWas.Store(0)
 			sessions.Reset()
 			forgetStats()

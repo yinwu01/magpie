@@ -22,8 +22,9 @@ import (
 func TestTuneInGatewayModeIsLeftOut(t *testing.T) {
 	h := sandboxHome(t)
 	tuneForget()
+	wasWeb := webPage.Load()
 	t.Cleanup(func() {
-		webPage.Store(false)
+		webPage.Store(wasWeb)
 		ownWas.Store(0)
 		tuneForget()
 	})

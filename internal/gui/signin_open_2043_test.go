@@ -34,7 +34,7 @@ func TestMCPSignInSaysTheBrowserDidntOpen(t *testing.T) {
 	start := func(w Windows) (st struct{ ID, URL, State, OpenError string }) {
 		t.Helper()
 		rec := httptest.NewRecorder()
-		Handler(w, nil).ServeHTTP(rec, httptest.NewRequest("POST", "/api/library/mcp-signin", strings.NewReader(`{"name":"cloudflare-api"}`)))
+		webPageHandler(t, w, nil).ServeHTTP(rec, httptest.NewRequest("POST", "/api/library/mcp-signin", strings.NewReader(`{"name":"cloudflare-api"}`)))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("sign-in: %d %s", rec.Code, rec.Body)
 		}

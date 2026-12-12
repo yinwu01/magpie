@@ -2,6 +2,7 @@ package gui
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -52,7 +53,15 @@ func TestMain(m *testing.M) {
 	// a run in a container (CI's Go in Docker) is not a magpie in one: the
 	// tests of gateway mode say when they are
 	containerKept = func() bool { return false }
-	os.Exit(testenv.RunIn(m, func(string) { testenv.Offline() }))
+	code := testenv.RunIn(m, func(string) { testenv.Offline() })
+	// a test served magpie web's page with Handler, not webPageHandler, or
+	// set webPage itself and did not put back what it found: later tests
+	// ran in magpie web's gateway mode (#6777)
+	if webPage.Load() {
+		fmt.Fprintln(os.Stderr, "gui tests: webPage left set; a test called Handler with a webHost without webPageHandler, or set webPage and did not put it back")
+		code = 1
+	}
+	os.Exit(code)
 }
 
 // A signed-in account's Codex models are refused at once, never asked of

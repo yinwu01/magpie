@@ -137,9 +137,9 @@ func TestGatewayModeListsNoOwnSessions(t *testing.T) {
 	}
 
 	// magpie web's page, put in gateway mode by Settings
-	webPage.Store(true)
+	wasWeb := webPage.Swap(true)
 	t.Cleanup(func() {
-		webPage.Store(false)
+		webPage.Store(wasWeb)
 		ownWas.Store(0)
 		sessions.Reset()
 		forgetStats()

@@ -27,7 +27,7 @@ func TestGatewayMode(t *testing.T) {
 	was, wasBox := agentsHere, containerKept
 	agentsHere = func() bool { return here }
 	containerKept = func() bool { return false }
-	t.Cleanup(func() { agentsHere, containerKept = was, wasBox; WebGateway.Store(false); webPage.Store(false) })
+	t.Cleanup(func() { agentsHere, containerKept = was, wasBox; WebGateway.Store(false) })
 
 	srv := webPageHandler(t, webHost{func() {}}, nil)
 	do := func(method, path, body string) *httptest.ResponseRecorder {
@@ -127,7 +127,7 @@ func TestGatewayModeInAContainer(t *testing.T) {
 	was, wasBox := agentsHere, containerKept
 	agentsHere = func() bool { return true } // a CLI a sign-in installed
 	containerKept = func() bool { return box }
-	t.Cleanup(func() { agentsHere, containerKept = was, wasBox; WebGateway.Store(false); webPage.Store(false) })
+	t.Cleanup(func() { agentsHere, containerKept = was, wasBox; WebGateway.Store(false) })
 
 	srv := webPageHandler(t, webHost{func() {}}, nil)
 	do := func(method, path, body string) string {
@@ -195,7 +195,7 @@ func TestStateSaysGatewayMode(t *testing.T) {
 	was, wasBox := agentsHere, containerKept
 	agentsHere = func() bool { return here }
 	containerKept = func() bool { return false }
-	t.Cleanup(func() { agentsHere, containerKept = was, wasBox; WebGateway.Store(false); webPage.Store(false) })
+	t.Cleanup(func() { agentsHere, containerKept = was, wasBox; WebGateway.Store(false) })
 
 	read := func(srv http.Handler, when string) map[string]json.RawMessage {
 		t.Helper()
