@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -383,6 +384,27 @@ func spawnChoices(r *http.Request, lead string, codexPath bool) []spawnChoice {
 		}
 		var owns []own
 		cached := codexcat.CacheListings()
+		// and, for the Codex app, those of the list magpie asked for it
+		// at the app's own codex (CodexDesktopCatalog), which it reads
+		// as its catalog: a model the backend lists only to a codex newer
+		// than the one that last wrote the cache is in that list alone
+		// (#9976), and the app names only its first five. Only for the
+		// app, as the issue asks
+		var desk map[string]codexcat.CacheListing
+		if codexApp(r) {
+			desk = codexDeskOwn()
+		}
+		if len(desk) > 0 {
+			cached = maps.Clone(cached)
+			if cached == nil {
+				cached = map[string]codexcat.CacheListing{}
+			}
+			for slug, e := range desk {
+				if _, ok := cached[slug]; !ok {
+					cached[slug] = e
+				}
+			}
+		}
 		for slug, e := range cached {
 			if e.Visibility != "list" || hidden[slug] || narrowed && !keep[slug] || leftOut != nil && leftOut(slug) {
 				continue
@@ -415,4 +437,11 @@ func spawnChoices(r *http.Request, lead string, codexPath bool) []spawnChoice {
 		out = append(out, spawnChoice{m.ID, m.Name})
 	}
 	return out
+}
+
+// codexApp: r is the Codex app's, by the originator it gives or its
+// User-Agent ("Codex Desktop/0.177.1 (Mac OS 26.2.0; arm64) …").
+func codexApp(r *http.Request) bool {
+	return strings.EqualFold(strings.TrimSpace(r.Header.Get("originator")), "Codex Desktop") ||
+		strings.HasPrefix(r.Header.Get("User-Agent"), "Codex Desktop/")
 }

@@ -71,7 +71,7 @@ var codexDesk struct {
 	revoked bool
 	// ver is the Codex version body was asked for, and slugs its models
 	ver   string
-	slugs map[string]bool
+	slugs map[string]codexcat.CacheListing
 	// failed: the last ask got no list (the backend not reachable from
 	// here, or not answering 200), and none is known for who
 	failed bool
@@ -95,7 +95,7 @@ func codexDeskDue(who string, behind func(string) bool, listed []string, listedA
 	}
 	if listedAt.After(c.got) {
 		for _, id := range listed {
-			if !c.slugs[id] {
+			if _, ok := c.slugs[id]; !ok {
 				return true
 			}
 		}
@@ -289,7 +289,9 @@ func codexDeskRefresh(done chan struct{}, who string) {
 	wasRevoked := codexDesk.revoked && codexDesk.who == who
 	if codexDesk.who != who {
 		// another sign-in's list, and what was said of it, is not who's
+		// (its models neither, for a failed ask to leave none: #9976)
 		codexDesk.body, codexDesk.revoked, codexDesk.failed, codexDesk.who = nil, false, false, who
+		codexDesk.ver, codexDesk.slugs = "", nil
 	}
 	if err == nil {
 		changed = !bytes.Equal(b, codexDesk.body) || codexDesk.revoked
@@ -334,20 +336,43 @@ func codexDeskLists(slug string) bool {
 	who := codexDeskWho()
 	codexDesk.Lock()
 	defer codexDesk.Unlock()
-	return codexDesk.who == who && codexDesk.slugs[slug]
+	_, ok := codexDesk.slugs[slug]
+	return codexDesk.who == who && ok
 }
 
-// codexDeskSlugs is the slugs a backend list has.
-func codexDeskSlugs(b []byte) map[string]bool {
+// codexDeskOwn is the backend's list magpie last got for the Codex app,
+// asked for the sign-in Codex is on now, as models_cache.json's are read
+// (codexcat.CacheListings): nil when there is none for that sign-in.
+// What it gives is shared, only for reading.
+func codexDeskOwn() map[string]codexcat.CacheListing {
+	who := codexDeskWho()
+	codexDesk.Lock()
+	defer codexDesk.Unlock()
+	if codexDesk.who != who {
+		return nil
+	}
+	return codexDesk.slugs
+}
+
+// codexDeskSlugs is the models a backend list has, by slug.
+func codexDeskSlugs(b []byte) map[string]codexcat.CacheListing {
 	var list struct {
+		// slug a string, the rest any, as codexcat reads the cache: a
+		// field of another type is that field missing
 		Models []struct {
-			Slug string `json:"slug"`
+			Slug       string `json:"slug"`
+			Name       any    `json:"display_name"`
+			Priority   any    `json:"priority"`
+			Visibility any    `json:"visibility"`
 		} `json:"models"`
 	}
 	_ = json.Unmarshal(b, &list)
-	out := make(map[string]bool, len(list.Models))
+	out := make(map[string]codexcat.CacheListing, len(list.Models))
 	for _, m := range list.Models {
-		out[m.Slug] = true
+		name, _ := m.Name.(string)
+		at, _ := m.Priority.(float64)
+		vis, _ := m.Visibility.(string)
+		out[m.Slug] = codexcat.CacheListing{Name: name, Priority: int(at), Visibility: vis}
 	}
 	return out
 }

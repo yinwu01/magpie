@@ -169,7 +169,8 @@ func codexSignInLacks(model string) bool {
 	who := codexDeskWho()
 	codexDesk.Lock()
 	defer codexDesk.Unlock()
-	return len(codexDesk.slugs) > 0 && codexDesk.who == who && !codexDeskBehind(codexDesk.ver, now) && !codexDesk.slugs[model]
+	_, has := codexDesk.slugs[model]
+	return len(codexDesk.slugs) > 0 && codexDesk.who == who && !codexDeskBehind(codexDesk.ver, now) && !has
 }
 
 // codexSideSet: a side call of this kind has a setting naming where it

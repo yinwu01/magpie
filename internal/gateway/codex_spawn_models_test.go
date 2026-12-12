@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -284,4 +286,120 @@ func TestSpawnAgentModelsLeavesTheRestAsSent(t *testing.T) {
 	if !strings.HasPrefix(string(got), prefix) || !strings.HasSuffix(string(got), `,"stream":true}`) {
 		t.Fatalf("the rest of the body changed: %.200s … %.200s", got, got[max(0, len(got)-200):])
 	}
+}
+
+// #9976: spawn_agent's Codex own models came from models_cache.json
+// alone. The backend lists a model only to a codex new enough for it, so
+// one listed from 0.177.0 on (gpt-6-nano here) is not in a cache an
+// 0.176.1 CLI wrote; it is in the list magpie asked for the Codex app at
+// the app's own 0.177.1, which the app reads as its catalog. The app
+// names its first five, and gpt-6-nano is sixth, so neither the app nor
+// magpie named it. Now magpie names it to the app; a CLI's request is
+// left as it was, and the list of another sign-in, or of the sign-in
+// before a switch whose ask failed, adds nothing.
+func TestSpawnAgentNamesTheAppListsOwn(t *testing.T) {
+	five := []string{"gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol"}
+	entry := func(slug string, at int, min string) string {
+		return fmt.Sprintf(`{"slug":%q,"display_name":%q,"priority":%d,"visibility":"list","minimal_client_version":%q}`, slug, strings.ToUpper(slug), at, min)
+	}
+	var fail bool
+	setup := func(t *testing.T) *[]byte {
+		t.Helper()
+		fail = false
+		codexSignedIn(t)
+		codexDeskReset(t)
+		CodexDesktopChanged = func() {}
+		was := provider.CodexAppVersions
+		t.Cleanup(func() { provider.CodexAppVersions = was })
+		provider.CodexAppVersions = func() []string { return []string{"0.177.1"} }
+		provider.ForgetCodexClientsForTest()
+		t.Cleanup(provider.ForgetCodexClientsForTest)
+		var cache, listed []string
+		for i, m := range five {
+			cache = append(cache, entry(m, i+1, "0.160.0"))
+		}
+		listed = append(listed, cache...)
+		var got []byte
+		up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/models") {
+				if fail {
+					w.WriteHeader(502)
+					return
+				}
+				ms := listed
+				if !provider.CodexVersionBehind(r.URL.Query().Get("client_version"), "0.177.0") {
+					ms = append(slices.Clone(listed), entry("gpt-6-nano", 6, "0.177.0"))
+				}
+				io.WriteString(w, `{"models":[`+strings.Join(ms, ",")+`]}`)
+				return
+			}
+			got, _ = io.ReadAll(r.Body)
+			io.WriteString(w, sse(`data: {"type":"response.created","response":{"id":"r1"}}`,
+				`data: {"type":"response.completed","response":{"id":"r1","usage":{"input_tokens":9,"output_tokens":2}}}`))
+		}))
+		t.Cleanup(up.Close)
+		wasBase := provider.CodexBase
+		provider.CodexBase = up.URL + "/backend-api/codex"
+		t.Cleanup(func() { provider.CodexBase = wasBase })
+		os.WriteFile(filepath.Join(os.Getenv("HOME"), ".codex", "models_cache.json"),
+			[]byte(`{"etag":"e1","client_version":"0.176.1","models":[`+strings.Join(cache, ",")+`]}`), 0o600)
+		CodexDesktopCatalog()
+		codexDeskAsked(t)
+		return &got
+	}
+	post := func(t *testing.T, ua string) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("POST", CodexPath+"/responses", strings.NewReader(codexSpawnRequest(t, "gpt-6.1-sol")))
+		req.Header.Set("Authorization", "Bearer chatgpt-token")
+		req.Header.Set("chatgpt-account-id", "acct-1")
+		req.Header.Set("User-Agent", ua)
+		if o, _, ok := strings.Cut(ua, "/"); ok {
+			req.Header.Set("Originator", o)
+		}
+		New().Handler().ServeHTTP(rec, req)
+		if rec.Code != 200 {
+			t.Fatalf("%d %s", rec.Code, rec.Body.String())
+		}
+	}
+	const app = "Codex Desktop/0.177.1 (Mac OS 26.2.0; arm64) unknown (Codex Desktop; 26.1209.22210)"
+	t.Run("the app", func(t *testing.T) {
+		got := setup(t)
+		post(t, app)
+		d := spawnDescription(t, *got)
+		_, added, _ := strings.Cut(d, spawnMore)
+		if !strings.Contains(added, "- `gpt-6-nano`: GPT-6-NANO") {
+			t.Fatalf("spawn_agent doesn't name gpt-6-nano:\n%s", d)
+		}
+	})
+	t.Run("the CLI", func(t *testing.T) {
+		got := setup(t)
+		post(t, "codex_cli_rs/0.176.1 (Ubuntu 24.4.0; x86_64) xterm")
+		if d := spawnDescription(t, *got); strings.Contains(d, "gpt-6-nano") {
+			t.Fatalf("a CLI's spawn_agent names gpt-6-nano:\n%s", d)
+		}
+	})
+	t.Run("another sign-in's list", func(t *testing.T) {
+		got := setup(t)
+		codexDesk.Lock()
+		codexDesk.who = "someone else"
+		codexDesk.Unlock()
+		post(t, app)
+		if d := spawnDescription(t, *got); strings.Contains(d, "gpt-6-nano") {
+			t.Fatalf("another sign-in's list named gpt-6-nano:\n%s", d)
+		}
+	})
+	t.Run("a switch whose ask failed", func(t *testing.T) {
+		got := setup(t)
+		was := codexDeskWho
+		t.Cleanup(func() { codexDeskWho = was })
+		codexDeskWho = func() string { return "acct-9" }
+		fail = true
+		CodexDesktopCatalog()
+		codexDeskAsked(t)
+		post(t, app)
+		if d := spawnDescription(t, *got); strings.Contains(d, "gpt-6-nano") {
+			t.Fatalf("the list of the sign-in before named gpt-6-nano:\n%s", d)
+		}
+	})
 }
