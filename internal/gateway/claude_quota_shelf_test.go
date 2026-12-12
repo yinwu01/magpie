@@ -243,9 +243,13 @@ func (h *quotaHarness) runSince(before map[string]string) string {
 // How long a session kept past a refused turn waits: the reset the
 // refusal names, else the account's used-up windows' latest, else five
 // hours; an hour over, no less than a run waits and no more than
-// longestQuota.
+// longestQuota. The limits noted for the account are kept for the
+// process: they go with the test, or the next -count pass reads them
+// back and the unsaid case gets their reset (#9751).
 func TestQuotaShelfFor(t *testing.T) {
 	testenv.SetHome(t, t.TempDir())
+	provider.ForgetClaudeLimitsForTest("quota-shelf-user")
+	t.Cleanup(func() { provider.ForgetClaudeLimitsForTest("quota-shelf-user") })
 	now := time.Now()
 	owner := "claude\x00quota-shelf-user"
 	if got := quotaShelfFor(owner, "You've hit your limit", now); got != quotaShelfUnsaid+quotaShelfMargin {
