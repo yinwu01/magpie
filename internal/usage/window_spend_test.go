@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yetone/magpie/internal/catalog"
 	"github.com/yetone/magpie/internal/provider"
 )
 
@@ -496,5 +497,43 @@ func TestCycleReadingsCutsAPoolWithNoWhole(t *testing.T) {
 	got = cycleReadings(pts, provider.QuotaWindow{Name: "Credits", Used: 15, Limit: 1000}, start.Add(3*time.Hour))
 	if len(got) != 4 || got[0].Left != 40 || got[1].Left != 30 || got[3].Left != 85 {
 		t.Errorf("%+v, want all four, 40 and 30 of the last whole", got)
+	}
+}
+
+// #4181: a Codex week whose start the log doesn't reach is reckoned from
+// what magpie spent against its share's fall; a paid plan's auto-review,
+// counted in no window, spent none of it, and a Free plan's did.
+func TestSpendLeavesOutCodexsFreeReview(t *testing.T) {
+	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
+	reset := now.Add(2 * 24 * time.Hour)
+	user := "sam@example.com"
+	var pts []provider.QuotaPoint
+	for i, left := range []float64{90, 80, 70, 60} {
+		pts = append(pts, provider.QuotaPoint{At: now.Add(time.Duration(i-4) * 12 * time.Hour), Left: left, ResetsAt: &reset})
+	}
+	hist := func(string) []provider.QuotaHistory {
+		return []provider.QuotaHistory{{Provider: "codex", User: user, Lines: []provider.QuotaLine{{Name: "7 days", Points: pts}}}}
+	}
+	price := catalog.Price{Input: 1, Output: 2}
+	priceOf := func(Record) *catalog.Price { return &price }
+	call := func(model string, ago time.Duration) Record {
+		return Record{Time: now.Add(-ago), Agent: "codex", Provider: "codex", ProviderAccount: user, Model: model, Input: 10000, Status: 200}
+	}
+	for _, c := range []struct {
+		plan  string
+		calls int
+	}{{"plus", 1}, {"", 1}, {"free", 2}} {
+		qs := []provider.SubscriptionQuota{{Provider: "codex", User: user, Plan: c.plan, ReadAt: &now, Windows: []provider.QuotaWindow{
+			{Name: "7 days", Used: 50, ResetsAt: &reset, Span: 7 * 24 * time.Hour}}}}
+		p := planSpends(qs, now, now.Add(-time.Hour), hist)
+		if len(p.byAcct) != 1 {
+			t.Fatalf("%q: the week is not reckoned from spend: %+v", c.plan, p.slots[0])
+		}
+		for _, r := range []Record{call("gpt-5.5", 30*time.Hour), call(provider.CodexAutoReview, 29*time.Hour)} {
+			p.see(qs, r, priceOf, provider.Renames{}, nil)
+		}
+		if got := len(p.byAcct["codex\x00"+user][0].calls); got != c.calls {
+			t.Errorf("plan %q: %d calls spent against the share, want %d", c.plan, got, c.calls)
+		}
 	}
 }

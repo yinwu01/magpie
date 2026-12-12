@@ -679,3 +679,69 @@ func TestWindowHoldsBaseCostLeavesOutLongContextPremiums(t *testing.T) {
 		t.Errorf("unpriced, and a figure told: %+v", h)
 	}
 }
+
+// #4181: Codex's auto-review on a paid ChatGPT plan is counted in no
+// OpenAI usage window (provider.ChatGPTReviewFree), so a Codex window's
+// whole leaves it out, not prices it at nothing. A Free plan's review
+// spends the allowance and still counts, and so do a review that followed
+// the session to another model and one through a ChatGPT API account
+// counted on the same plan. Answered after the window read none left, a
+// free review tells of no credits.
+func TestWindowHoldsLeavesOutCodexsFreeReview(t *testing.T) {
+	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
+	reset := now.Add(3 * time.Hour)
+	card := func(plan string, used float64) []provider.SubscriptionQuota {
+		return []provider.SubscriptionQuota{{Provider: "codex", User: "sam@example.com", Plan: plan, ReadAt: &now, Windows: []provider.QuotaWindow{
+			{Name: "5 hours", Used: used, ResetsAt: &reset, Span: 5 * time.Hour}}}}
+	}
+	price := catalog.Price{Input: 1, Output: 2}
+	priceOf := func(Record) *catalog.Price { return &price }
+	call := func(prov, acct, model string, ago time.Duration, in int) Record {
+		return Record{Time: now.Add(-ago), Agent: "codex", Provider: prov, ProviderAccount: acct, Model: model, Requested: model, Input: in, Output: in / 10, Status: 200}
+	}
+	work := call("codex", "sam@example.com", "gpt-5.5", 2*time.Hour, 100000)
+	review := call("codex", "sam@example.com", provider.CodexAutoReview, time.Hour, 40000)
+	followed := call("codex", "sam@example.com", "gpt-5.5", 50*time.Minute, 20000)
+	followed.Requested = provider.CodexAutoReview
+	viaAPI := call(provider.ChatGPTAPIID, "sam@example.com", provider.CodexAutoReview, 40*time.Minute, 10000)
+	reads := func(recs ...Record) func(func(Record)) {
+		return func(fn func(Record)) {
+			for _, r := range recs {
+				fn(r)
+			}
+		}
+	}
+	first := now.Add(-30 * 24 * time.Hour)
+	holds := func(qs []provider.SubscriptionQuota, same map[string]string, dry map[string][]dryRun, recs ...Record) provider.QuotaWindow {
+		return windowHolds(qs, now, first, priceOf, provider.Renames{}, same, dry, reads(recs...))[0].Windows[0]
+	}
+	cost := func(rs ...Record) float64 {
+		c := 0.0
+		for _, r := range rs {
+			c += r.CostAt(price)
+		}
+		return c
+	}
+	for _, plan := range []string{"plus", "pro", ""} {
+		h := holds(card(plan, 10), nil, nil, work, review, followed).Holds
+		if h == nil || h.Routed.Calls != 2 || h.Routed.Tokens != 110000+22000 || !near(h.Routed.Cost, cost(work, followed)) {
+			t.Errorf("plan %q: a free review counted in the whole: %+v, want 2 calls, 132000 tokens, $%v", plan, h, cost(work, followed))
+		}
+	}
+	h := holds(card("free", 10), nil, nil, work, review).Holds
+	if h == nil || h.Routed.Calls != 2 || h.Routed.Tokens != 110000+44000 || !near(h.Routed.Cost, cost(work, review)) {
+		t.Errorf("Free plan: its review left out of the whole: %+v, want 2 calls, 154000 tokens", h)
+	}
+	same := map[string]string{provider.ChatGPTAPIID + "\x00sam@example.com": "codex\x00sam@example.com"}
+	if h := holds(card("plus", 10), same, nil, work, viaAPI).Holds; h == nil || h.Routed.Calls != 2 {
+		t.Errorf("a review through the ChatGPT API account left out: %+v, want 2 calls", h)
+	}
+	// read dry 30 minutes ago with some left before: only the free review
+	// was answered after it, so the window is still reckoned
+	qs := card("plus", 100)
+	dry := dryRuns(qs, []provider.QuotaHistory{{Provider: "codex", User: "sam@example.com", Lines: []provider.QuotaLine{{Name: "5 hours", Points: []provider.QuotaPoint{
+		{At: now.Add(-3 * time.Hour), Left: 40}, {At: now.Add(-90 * time.Minute), Left: 0}}}}}}, now)
+	if w := holds(qs, nil, dry, work, review); w.Holds == nil || w.HoldsWhy != "" || w.Holds.Routed.Calls != 1 {
+		t.Errorf("a free review answered after the window ran dry: holds %+v, why %q; want reckoned from 1 call", w.Holds, w.HoldsWhy)
+	}
+}

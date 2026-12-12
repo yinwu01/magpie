@@ -297,6 +297,7 @@ func windowHolds(qs []provider.SubscriptionQuota, now, first time.Time, priceOf 
 	why := map[slot]string{} // a window not reckoned, and why
 	byAccount := map[string][]slot{}
 	cards := map[string][]provider.QuotaWindow{} // account → its card's windows
+	plans := map[string]string{}                 // account → its card's plan
 	owns := map[string]func(string) string{}
 	ownOf := func(pid string) func(string) string {
 		if owns[pid] == nil {
@@ -306,6 +307,7 @@ func windowHolds(qs []provider.SubscriptionQuota, now, first time.Time, priceOf 
 	}
 	for i, q := range qs {
 		cards[q.Provider+"\x00"+strings.ToLower(q.User)] = q.Windows
+		plans[q.Provider+"\x00"+strings.ToLower(q.User)] = q.Plan
 		at := readAtOf(q, now)
 		for j, w := range q.Windows {
 			start, _, no := holdsBounds(q, w, at)
@@ -352,6 +354,12 @@ func windowHolds(qs []provider.SubscriptionQuota, now, first time.Time, priceOf 
 		acct := r.Provider + "\x00" + strings.ToLower(who)
 		if to, ok := same[acct]; ok {
 			acct = to
+		}
+		// Codex's auto-review on a paid ChatGPT plan is counted in none of
+		// its windows (provider.ChatGPTReviewFree): it adds nothing to a
+		// window's whole, and its answer in a dry run tells of no credits
+		if r.Provider == "codex" && provider.ChatGPTReviewFree(r.Model, plans[acct]) {
+			return
 		}
 		var runs []runKey
 		for i, d := range dry[acct] {

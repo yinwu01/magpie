@@ -302,6 +302,11 @@ func (p *spendPlan) see(qs []provider.SubscriptionQuota, r Record, priceOf func(
 		if !ws[s.w].CountsCall(ws, r.Model, p.ownOf(r.Provider)) {
 			continue
 		}
+		// a review the plan counts in no window spent none of its share,
+		// as in windowHolds (provider.ChatGPTReviewFree)
+		if r.Provider == "codex" && provider.ChatGPTReviewFree(r.Model, qs[s.q].Plan) {
+			continue
+		}
 		c := spendCall{at: r.Time, tokens: int64(r.Input + r.Output)}
 		if pr := holdsPrice(qs[s.q].Provider, r, priceOf); pr != nil {
 			c.cost, c.priced = r.CostAt(*pr), true

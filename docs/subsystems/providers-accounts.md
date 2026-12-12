@@ -1038,7 +1038,12 @@ NorethSea). A dry run is its window's, kept under the window's line name
 (`CountsCall`, by the provider's own id, except for user quota groups) falls
 in it: a Gemini call answered while Antigravity's
 Claude & GPT pool read none was paid from Gemini's pool, and left every
-Gemini row "not enough data" (tmr11235 on X). A known vendor reset ends a dry run, even when the next poll sees
+Gemini row "not enough data" (tmr11235 on X). A `codex-auto-review` call
+through Codex that `provider.ChatGPTReviewFree` says is free on the card's
+plan is counted in no window (#4181): it adds nothing to a window's whole
+or to its spend (`spendPlan.see`), and falls in no dry run. A Free plan's
+review still counts, and a past cycle is read on the card's plan
+(`TestWindowHoldsLeavesOutCodexsFreeReview`). A known vendor reset ends a dry run, even when the next poll sees
 the refill later, and a following dry run starts no earlier than that reset,
 so calls between the two still count. A reset time that isn't known keeps the
 run open. A stale dry reading taken after its own reset can't extend a run.

@@ -46,7 +46,9 @@ func HistoricalWindowHolds(cards []provider.SubscriptionQuota, hist []provider.Q
 					// Balance stays: a card whose balance is a purse of its
 					// own (paidApart) is never reckoned, now or for a past
 					// cycle. The window keeps today's figures beside it.
-					snapshots = append(snapshots, provider.SubscriptionQuota{Provider: q.Provider, User: q.User, Balance: q.Balance, ReadAt: &last.At, Windows: []provider.QuotaWindow{w}})
+					// Plan stays too: a Free plan's Codex reviews count in
+					// its past cycles as in its current one.
+					snapshots = append(snapshots, provider.SubscriptionQuota{Provider: q.Provider, User: q.User, Plan: q.Plan, Balance: q.Balance, ReadAt: &last.At, Windows: []provider.QuotaWindow{w}})
 				}
 			}
 		}

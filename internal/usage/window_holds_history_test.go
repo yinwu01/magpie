@@ -126,3 +126,39 @@ func TestWindowHoldsFirstReadingIsNotARefill(t *testing.T) {
 		t.Fatal("first observed reading was mistaken for a reset")
 	}
 }
+
+// #4181: a past cycle is reckoned on the card's plan as the current one
+// is, so a Free plan's Codex reviews, which spend its allowance, count
+// in its past weeks, and a paid plan's, counted in no window, don't.
+func TestHistoricalWindowHoldsKeepsTheCardsPlan(t *testing.T) {
+	holdsHome(t)
+	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
+	from, to := now.Add(-13*24*time.Hour), now.Add(-6*24*time.Hour)
+	weekAt := to.Add(-24 * time.Hour)
+	futureReset := now.Add(24 * time.Hour)
+	user := "sample@example.com"
+	call := func(at time.Time, model string, n int) {
+		Append(Record{Time: at, Agent: "codex", Provider: "codex", ProviderAccount: user, Model: model, Input: n, Status: 200})
+	}
+	call(from.Add(-time.Hour), "gpt-5.5", 1) // the ledger covers the entire old week
+	call(weekAt.Add(-2*time.Hour), "gpt-5.5", 1100)
+	call(weekAt.Add(-time.Hour), provider.CodexAutoReview, 3300)
+	hist := []provider.QuotaHistory{{Provider: "codex", User: user, Lines: []provider.QuotaLine{
+		{Name: "7 days", Points: []provider.QuotaPoint{{At: weekAt, Left: 60, Start: &from, ResetsAt: &to}}},
+	}}}
+	for _, c := range []struct {
+		plan          string
+		calls, tokens int64
+	}{{"free", 2, 4400}, {"plus", 1, 1100}} {
+		cards := []provider.SubscriptionQuota{{Provider: "codex", User: user, Plan: c.plan, Windows: []provider.QuotaWindow{
+			{Name: "7 days", Used: 1, ResetsAt: &futureReset},
+		}}}
+		got := HistoricalWindowHolds(cards, hist, from, to)
+		if len(got) != 1 {
+			t.Fatalf("%s: historical windows: %+v", c.plan, got)
+		}
+		if h := got[0].Windows[0].Holds; h == nil || int64(h.Routed.Calls) != c.calls || h.Routed.Tokens != c.tokens {
+			t.Errorf("%s plan's past week: %+v, want %d calls, %d tokens", c.plan, h, c.calls, c.tokens)
+		}
+	}
+}
