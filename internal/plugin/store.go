@@ -1146,8 +1146,15 @@ func installOnce(ctx context.Context, spec string) error {
 	// (fetchLatest), which may not have copied it yet: bun, installing
 	// from the mirror with 「国内镜像」, then finds no such version, and the
 	// add is made from npm's own
+	from := ctx
 	if err != nil && mirrorBehind(err) {
-		err = bunAdd(npmOwn(ctx), bun, spec)
+		from = npmOwn(ctx)
+		err = bunAdd(from, bun, spec)
+	}
+	// Bun's copy of an npm package, made from a cache entry missing a
+	// file, is made again from a fresh download (#6736)
+	if err == nil && !IsPath(spec) && !IsGit(spec) {
+		err = npmCopyWhole(from, bun, spec)
 	}
 	// a @magpie-community package or version npm doesn't have (a new
 	// one waits for an owner to publish it there) comes from the
