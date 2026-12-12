@@ -1728,10 +1728,10 @@ li.rt-gsmart-ghost { position: absolute; box-sizing: border-box; margin: 0; list
 @media (hover: hover) and (pointer: fine) { .rt-gal-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); } }
 .rt-gal-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rt-gal-card .hd, .rt-gal-detail .hd { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.rt-gal-card .hd b { flex: 1; min-width: 0; font-size: 13px; font-weight: calc(600 + var(--ui-shift, 0)); line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rt-gal-card .hd b { flex: 1; min-width: 0; font-size: 13px; font-weight: calc(600 + var(--ui-shift, 0)); line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: .25em; margin-top: -.25em; }
 .rt-gal-card .by, .rt-gal-detail .by { margin-top: -4px; font-size: 11.5px; color: var(--muted); overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
-.rt-gal-card .about { font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.rt-gal-card .mem { font-size: 12px; line-height: 1.45; color: var(--fg-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rt-gal-card .about { font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: .25em; margin-top: -.25em; }
+.rt-gal-card .mem { font-size: 12px; line-height: 1.45; color: var(--fg-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: .25em; margin-top: -.25em; }
 .rt-gal-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; font-size: 11.5px; color: var(--muted); }
 .rt-gal-card .rt-gal-facts { margin-top: auto; padding-top: 4px; }
 .rt-gal-facts .here { display: inline-flex; align-items: center; gap: 6px; }

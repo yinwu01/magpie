@@ -3535,10 +3535,13 @@ with its ascent and descent made equal, which puts the baseline at the
 line's middle as on KDE. Every page and Settings tab, both navigation
 layouts, at 100% and 110%, every language, Chromium and WebKit: no line of
 words loses more than 0.5px of its ink to a box around it
-(`ink-clip.cjs`). Boxes cut to N lines with line-clamp are left out
-(#9891). Its last test reads every style sheet for a one-line rule
-(`text-overflow: ellipsis` or `white-space: nowrap`) with a bare
-`overflow: hidden` and no height of its own. `LANGS` and `BROWSER` narrow
+(`ink-clip.cjs`). A box cut to N lines with line-clamp keeps its vertical
+clip, to hide line N+1, and room above line 1 inside it (#9891): every
+such rule, drawn with long English and Chinese words at 110%, keeps line
+1's ink and ends its clip where line N+1 starts (`clampClips`). Its last
+tests read every style sheet: for a one-line rule (`text-overflow:
+ellipsis` or `white-space: nowrap`) with a bare `overflow: hidden` and no
+height of its own, and for a line-clamp rule the test doesn't draw. `LANGS` and `BROWSER` narrow
 the run, `MAGPIE_ASSETS` points the style sheet test at older assets, and
 `INK_LOG=1` prints every measurement. The API is faked.
 

@@ -64,7 +64,10 @@
    below the line's box keeps their tops and feet. On a KDE desktop the
    words sat high in their lines and every label lost its top strokes
    (CattenLinger on X). Its own min-width: 0 keeps it as narrow as hidden
-   did, which a clip doesn't (label-ink.test.cjs). */
+   did, which a clip doesn't (label-ink.test.cjs). A box cut to N lines
+   with line-clamp needs its clip up and down to hide line N+1: it says
+   overflow: hidden itself and keeps room above line 1 inside the clip,
+   padding-top: .25em with margin-top: -.25em, so nothing moves (#9891). */
 @supports (overflow: clip visible) { :root { --line-clip: clip visible; } }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -2577,6 +2580,7 @@ body.panel .profiles #save { height: 25px; } /* the field's: the line keeps its 
    in a narrow panel (#7946) */
 .pq-card > .pq-own { grid-column: 1 / -1; color: var(--fg-2); font-weight: calc(600 + var(--ui-shift, 0)); white-space: normal; overflow-wrap: anywhere; }
 .pq-sub.err { color: var(--muted); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pq-sub.err:not(.pq-line) { overflow: hidden; padding-top: .25em; margin-top: -.25em; }
 /* a line with the card's refresh: the words shorten, the refresh keeps
    its slot at their end (#3569: Chinese pushed it out of the ellipsis) */
 .pq-sub.pq-line { display: flex; align-items: baseline; min-width: 0; }
@@ -2587,7 +2591,7 @@ body.panel .profiles #save { height: 25px; } /* the field's: the line keeps its 
    lost its right edge (@cool_zjy on X). Room for that hang, inside the
    line; a balance's name line too */
 .pq-sub.pq-line, .pq-sub.pq-bn { padding-right: 2px; }
-.pq-sub.err.pq-line > .pq-say { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pq-sub.err.pq-line > .pq-say { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-top: .25em; margin-top: -.25em; }
 /* a notice whose words start its plan's sign-in (quotafix.js): underlined
    as a link, the accent under the pointer */
 .pq-fix { cursor: pointer; text-decoration-line: underline; text-decoration-style: dotted; text-underline-offset: 2px; transition: color .15s ease; }

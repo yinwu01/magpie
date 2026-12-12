@@ -219,7 +219,7 @@ button.row.lib-hubfolded:hover { background: var(--pill); }
 .lib-row .chev { flex: none; color: var(--faint); transition: transform .2s var(--ease); display: grid; place-items: center; }
 .lib-row.open .chev { transform: rotate(90deg); }
 .lib-row.open { background: var(--card-2); }
-.lib-skill .sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
+.lib-skill .sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; overflow: hidden; padding-top: .25em; margin-top: calc(1px - .25em); }
 .lib-skill.missing .name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
 .lib-skill.missing .sub { color: var(--amber); }
 /* off on this computer: its agents' ticks are the other computers', shown faded and not to be changed here */
@@ -508,7 +508,7 @@ input.lib-setname:focus { border-color: var(--accent); box-shadow: 0 0 0 3px col
 .lib-pick input { margin: 2px 0 0; accent-color: var(--fg); flex: none; }
 .lib-pick .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lib-pick .name { font-size: 13px; font-weight: calc(500 + var(--ui-shift, 0)); }
-.lib-pick .sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lib-pick .sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: .25em; margin-top: -.25em; }
 /* "adds as skill-creator-openai": a name can be 64 letters long, so the
    tag gives way to the skill's own name and is cut short, its title whole */
 /* a found skill's or server's tag beside its buttons gives way first, cut
@@ -721,7 +721,7 @@ input.lib-setname:focus { border-color: var(--accent); box-shadow: 0 0 0 3px col
 /* one of magpie's own whose model or search isn't set up (matrix0487): the badge gives way before the row runs wide */
 .mk-badge.mk-unready { flex: 0 1 auto; min-width: 0; display: block; line-height: 17px; overflow: var(--line-clip, hidden); white-space: nowrap; text-overflow: ellipsis; }
 .mk-official { flex: none; display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: var(--fg); color: var(--card); }
-.mk-desc { margin: 0; min-height: 2.9em; font-size: 12px; line-height: 1.45; color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mk-desc { margin: 0; min-height: 3.15em; font-size: 12px; line-height: 1.45; color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: .25em; margin-top: -.25em; }
 .mk-desc.wait { background: linear-gradient(90deg, var(--pill) 25%, var(--pill-hover) 45%, var(--pill) 65%); background-size: 240% 100%; animation: skeleton-shift 1.4s ease-in-out infinite; border-radius: 5px; min-height: 0; height: 8px; margin: 6px 20% 10px 0; }
 .mk-foot { display: flex; align-items: center; gap: 8px; min-height: 26px; margin-top: auto; }
 .mk-id { min-width: 0; font: var(--code-style, normal) var(--code-weight, 400) 11px var(--code-font, var(--code)); font-stretch: var(--code-stretch, 100%); color: var(--faint); white-space: nowrap; overflow: var(--line-clip, hidden); text-overflow: ellipsis; }
@@ -959,7 +959,7 @@ input.lib-setname:focus { border-color: var(--accent); box-shadow: 0 0 0 3px col
    above it) is room the list counts too (library.js, HERE_H) */
 .lib-vl > .row.lib-skill.offhere { height: 74px; }
 .lib-vl > .row.lib-skill.src.offhere { height: 90px; }
-.lib-vl > .lib-skill .sub { display: block; white-space: nowrap; -webkit-line-clamp: none; }
+.lib-vl > .lib-skill .sub { display: block; white-space: nowrap; -webkit-line-clamp: none; overflow: var(--line-clip, hidden); padding-top: 0; margin-top: 1px; }
 .lib-vl > .lib-skill .lib-src { margin-top: 2px; }
 /* a part of a group: the folder its skills sit in, or the start of their names */
 .lib-vl > .row.lib-subhead { height: 36px; min-height: 0; padding: 0 10px 0 14px; gap: 8px; }
@@ -1221,7 +1221,7 @@ body.window .lib-list .lib-row { --lib-indent: 38px; }
 .lib-memstats .ms-note { margin-top: 10px; font-size: 11px; color: var(--muted); }
 .lib-memstats .ms-none { display: flex; align-items: center; justify-content: center; height: 96px; font-size: 12px; color: var(--muted); text-align: center; }
 .lib-memstats .ms-read { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 2px; min-height: 34px; margin-top: 2px; font-size: 11.5px; line-height: 16px; color: var(--fg-2); }
-.lib-memstats .ms-read .ms-about { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lib-memstats .ms-read .ms-about { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: .25em; margin-top: -.25em; }
 .lib-memstats .ms-read b { font-weight: calc(500 + var(--ui-shift, 0)); color: var(--muted); }
 .lib-memstats .ms-read strong { font-size: 13px; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg); font-variant-numeric: tabular-nums; }
 .lib-memstats .ms-read em { font-style: normal; color: var(--fg); font-variant-numeric: tabular-nums; }
@@ -1239,7 +1239,7 @@ body.window .lib-list .lib-row { --lib-indent: 38px; }
 .lib-membar .lib-memq { flex: 1 1 180px; min-width: 0; max-width: 320px; height: 28px; }
 .lib-membar .lib-menu { height: 28px; max-width: 220px; color: var(--fg); }
 .lib-membar .lib-menu > span:first-child, .lib-memline .lib-menu > span:first-child { overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
-.lib-mems .lib-mem > .who .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: calc(400 + var(--ui-shift, 0)); }
+.lib-mems .lib-mem > .who .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: .25em; margin-top: -.25em; font-weight: calc(400 + var(--ui-shift, 0)); }
 .lib-mems .lib-mem.open > .who .name { -webkit-line-clamp: unset; white-space: pre-wrap; }
 .lib-mems .lib-mem > .who .sub { overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
 .lib-memdetail { padding-left: 12px; }
@@ -1295,7 +1295,7 @@ input.lib-memq:focus, input.lib-memtags:focus, input.lib-memwhy:focus { border-c
 /* the servers turned off, folded below the ones on, as Providers' */
 #view-library .lib-offhead .fold:disabled { cursor: default; opacity: 1; }
 .lib-rule > .who { flex-basis: 240px; }
-.lib-rule .lib-ruledesc { font-size: 12px; line-height: 1.45; color: var(--fg-2); white-space: normal; overflow-wrap: anywhere; margin-top: 1px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lib-rule .lib-ruledesc { font-size: 12px; line-height: 1.45; color: var(--fg-2); white-space: normal; overflow-wrap: anywhere; margin-top: calc(1px - .25em); padding-top: .25em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .lib-ruleedit .lib-rulebody, .lib-ruleedit .lib-rulepaths { width: 100%; box-sizing: border-box; resize: none; font: inherit; font-size: 12.5px; line-height: 1.45; }
 .lib-ruleedit .lib-rulepaths { font-family: var(--code-font, var(--code)); font-size: 12px; }
 .lib-ruleedit .lib-rulebody { max-height: 40vh; overflow-y: auto; }
