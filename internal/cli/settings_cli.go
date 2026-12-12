@@ -20,8 +20,8 @@ const settingsUsage = `  magpie settings [list] [--json]          every setting 
 
   a value is on|off (or true|false) for a switch, a number, words, a list as a,b,c
   (or a JSON array), and JSON for an object; a key with a closed set lists its choices.
-  Set while the app is open, a setting is read from the file as the app reads it; the
-  app's Dock, fonts and tray menu follow a change made here when it starts next.
+  Set while the app is open, a setting is read from the file as the app reads it, and
+  the app's Dock, fonts, menu bar, alerts and tray menu follow it as they do the window's.
 `
 
 // settingsCmd is `magpie settings …` (#4745): the settings POST

@@ -53,6 +53,9 @@ func startBackend() (gw *gateway.Server) {
 	gateway.TellOwner()
 	gw = serveGateway()
 	go watchGateway(backendCtx, gatewayWatch)
+	// a change of settings from the terminal, or another magpie, reaches
+	// the app's fonts, Dock, menu bar and alerts as the window's does (#4752)
+	go followSettings(backendCtx, filememo.OthersEvery)()
 	// Claude's way out looked up in this process, for its editor, the
 	// line over Providers and the tray, when another magpie serves the
 	// gateway too (egress.Keep: one at a time with the gateway's)
