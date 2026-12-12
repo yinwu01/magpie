@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -361,4 +362,133 @@ func TestOpenMausBotTranscriptToolsAndNotices(t *testing.T) {
 			t.Errorf("OpenMausBot's own notice was said: %q", p)
 		}
 	}
+}
+
+// A listing is read from OpenMausBot's database again only when something
+// it is made of moved: the database or its WAL, bots.json, a usage file,
+// or the set of usage files. A poll while OpenMausBot wrote nothing gives
+// the last list back, and a conversation in it is read through the
+// connection open now, the one it was listed with being closed when that
+// pass ended.
+func TestOpenMausBotListedAgainOnlyWhenWritten(t *testing.T) {
+	setup(t)
+	dir := filepath.Join(t.TempDir(), "omb")
+	t.Setenv("OMB_DATA_DIR", dir)
+	ombFixture(t, dir)
+	list := func() []file {
+		mu.Lock()
+		defer mu.Unlock()
+		defer useDBs()()
+		return openmausbotFiles()
+	}
+	revOf := func(fs []file, id string) string {
+		for _, f := range fs {
+			if f.key == "openmausbot:"+id {
+				return f.m().rev
+			}
+		}
+		t.Fatalf("conversation %s not listed in %d files", id, len(fs))
+		return ""
+	}
+	last := list()
+	if len(last) == 0 {
+		t.Fatal("nothing listed")
+	}
+	// kept is a second listing with nothing written: the same list
+	kept := func(after string) {
+		t.Helper()
+		again := list()
+		if len(again) != len(last) || &again[0] != &last[0] {
+			t.Fatalf("%s: listed again while unchanged (%d then %d files)", after, len(last), len(again))
+		}
+	}
+	// moved is a listing after a write: a new list, where field i of the
+	// team conversation's revision (messages|last|bytes|usage rows|last
+	// row|title|folder) is want
+	moved := func(after string, i int, want string) {
+		t.Helper()
+		now := list()
+		if len(now) == len(last) && &now[0] == &last[0] {
+			t.Fatalf("%s: the last listing was given again", after)
+		}
+		if rev := strings.Split(revOf(now, ombTeam), "|"); len(rev) != 7 || rev[i] != want {
+			t.Fatalf("%s: team's revision %q, want %q at %d", after, rev, want, i)
+		}
+		last = now
+		kept(after)
+	}
+	kept("first pass")
+
+	mu.Lock()
+	release := useDBs()
+	var team *state
+	for _, f := range openmausbotFiles() {
+		if f.key == "openmausbot:"+ombTeam {
+			team = parseOpenMausBot(f)
+		}
+	}
+	release()
+	mu.Unlock()
+	if team == nil || team.Title != "TOOL: who is on the team?" {
+		t.Fatalf("kept team conversation read as %+v", team)
+	}
+
+	bots := filepath.Join(dir, "bots.json")
+	b, err := os.ReadFile(bots)
+	if err != nil {
+		t.Fatal(err)
+	}
+	renamed := bytes.Replace(b, []byte(`"title":"TOOL: who is on the team?"`), []byte(`"title":"The team"`), 1)
+	if bytes.Equal(renamed, b) {
+		t.Fatal("the sample's bots.json changed shape")
+	}
+	if err := os.WriteFile(bots, renamed, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	moved("bots.json renamed", 5, "The team")
+
+	nov := filepath.Join(dir, "usage", "2026-11.jsonl")
+	raw, err := os.ReadFile(nov)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row string
+	for _, l := range strings.SplitAfter(string(raw), "\n") {
+		if strings.Contains(l, `"threadId":"`+ombTeam+`"`) {
+			row = l
+		}
+	}
+	if row == "" {
+		t.Fatal("the sample has no usage row for the team conversation")
+	}
+	n := strings.Count(string(raw), `"threadId":"`+ombTeam+`"`)
+	if err := os.WriteFile(nov, append(raw, row...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	moved("a usage row added", 3, strconv.Itoa(n+1))
+
+	dec := filepath.Join(dir, "usage", "2026-12.jsonl")
+	if err := os.WriteFile(dec, []byte(row), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	moved("a month's file added", 3, strconv.Itoa(n+2))
+	if err := os.Remove(dec); err != nil {
+		t.Fatal(err)
+	}
+	moved("a month's file removed", 3, strconv.Itoa(n+1))
+
+	db, err := sql.Open("sqlite", filepath.Join(dir, "messages.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var count int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM messages WHERE thread_id = ?`, ombTeam).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO messages (thread_id, id, at, role, kind, text, json)
+	 SELECT thread_id, 'again', at + 1000, role, kind, text, json FROM messages WHERE thread_id = ? AND role = 'user'`, ombTeam); err != nil {
+		t.Fatal(err)
+	}
+	moved("a message written", 0, strconv.Itoa(count+1))
 }

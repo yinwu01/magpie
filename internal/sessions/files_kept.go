@@ -189,6 +189,7 @@ func forgetListsKept() {
 	listsKept.Clear()
 	ccScratch.Clear()
 	almaKept.Store(nil)
+	ombKept.Store(nil)
 }
 
 // forgetSessionListings drops the listings a move of paths, a session's

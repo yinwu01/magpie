@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/yetone/magpie/internal/appdir"
@@ -92,12 +93,32 @@ type ombUse struct {
 	Written    int    `json:"cacheWrite"`
 }
 
-// ombStore is OpenMausBot's data while a listing reads it.
+// ombStore is OpenMausBot's data while a listing reads it. db is the one
+// open now: a listing kept from an earlier pass (ombKept) is given the
+// current pass's.
 type ombStore struct {
-	db    *sql.DB
+	db    atomic.Pointer[sql.DB]
 	tasks map[string]ombTask
 	usage map[string][]ombUse
 }
+
+// ombListing is openmausbotFiles' last list, as of the database's
+// revision (hermesRevision) and ombReadsMoved, both read before it was
+// made.
+type ombListing struct {
+	path, rev string
+	reads     int64
+	st        *ombStore
+	files     []file
+}
+
+// ombKept is the last listing, given again while OpenMausBot's database,
+// its WAL, bots.json and the usage files are as they were: listing groups
+// and sums every message in the database, on each of the Routing page's
+// 15 s name polls and each Sessions poll, though OpenMausBot wrote
+// nothing (#9886). It goes with the other listers' lists
+// (forgetListsKept).
+var ombKept atomic.Pointer[ombListing]
 
 // ombRead is a file read once and kept until it changes: bots.json and
 // the usage files are read on every Sessions poll otherwise.
@@ -111,6 +132,10 @@ var (
 	ombMu        sync.Mutex
 	ombTasksRead = map[string]ombRead[map[string]ombTask]{}
 	ombUsageRead = map[string]ombRead[map[string][]ombUse]{}
+	// ombReadsMoved counts the times ombCached gave something other than
+	// what it kept: a file read, gone or unreadable. Unmoved, bots.json
+	// and the usage files give what the last listing was made of.
+	ombReadsMoved int64
 )
 
 // ombCached is read(path), or what it gave last while the file's size and
@@ -119,14 +144,20 @@ func ombCached[T any](cache map[string]ombRead[T], path string, read func([]byte
 	var zero T
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {
+		if _, ok := cache[path]; ok {
+			ombReadsMoved++
+		}
 		delete(cache, path)
 		return zero, false
 	}
 	if c, ok := cache[path]; ok && c.size == info.Size() && c.mod.Equal(info.ModTime()) {
 		return c.v, true
 	}
+	ombReadsMoved++
 	b, err := os.ReadFile(path)
 	if err != nil {
+		// read again next pass, so a listing made without it isn't kept
+		delete(cache, path)
 		return zero, false
 	}
 	v := read(b)
@@ -200,16 +231,15 @@ func openmausbotFiles() []file {
 	if path == "" || !fileExists(path) {
 		return nil
 	}
+	// read before the rows, so a write while they are read moves it
+	rev := hermesRevision(path)
 	db := openDB(path)
 	if db == nil {
 		return nil
 	}
-	cols := hermesColumns(db, "messages")
-	if !cols["thread_id"] || !cols["at"] || !cols["role"] || !cols["kind"] || !cols["json"] {
-		return nil
-	}
 	dir := filepath.Dir(path)
-	st := &ombStore{db: db, usage: map[string][]ombUse{}}
+	st := &ombStore{usage: map[string][]ombUse{}}
+	st.db.Store(db)
 	ombMu.Lock()
 	st.tasks, _ = ombCached(ombTasksRead, filepath.Join(dir, "bots.json"), ombTasks)
 	months, _ := filepath.Glob(filepath.Join(dir, "usage", "*.jsonl"))
@@ -217,6 +247,7 @@ func openmausbotFiles() []file {
 	for m := range ombUsageRead {
 		if !slices.Contains(months, m) {
 			delete(ombUsageRead, m)
+			ombReadsMoved++
 		}
 	}
 	for _, m := range months {
@@ -225,7 +256,17 @@ func openmausbotFiles() []file {
 			st.usage[id] = append(st.usage[id], r...)
 		}
 	}
+	reads := ombReadsMoved
 	ombMu.Unlock()
+	if k := ombKept.Load(); k != nil && rev != "" && k.path == path && k.rev == rev && k.reads == reads {
+		k.st.db.Store(db)
+		return k.files
+	}
+	ombKept.Store(nil)
+	cols := hermesColumns(db, "messages")
+	if !cols["thread_id"] || !cols["at"] || !cols["role"] || !cols["kind"] || !cols["json"] {
+		return nil
+	}
 
 	rows, err := db.Query("SELECT thread_id, COUNT(*), MAX(at), SUM(octet_length(json)), " +
 		"SUM(CASE WHEN role = 'user' AND kind = 'text' THEN 1 ELSE 0 END) FROM messages GROUP BY thread_id")
@@ -271,6 +312,10 @@ func openmausbotFiles() []file {
 			},
 		})
 	}
+	if rows.Err() == nil && rev != "" {
+		out = slices.Clip(out) // read only, its readers' contract
+		ombKept.Store(&ombListing{path: path, rev: rev, reads: reads, st: st, files: out})
+	}
 	return out
 }
 
@@ -283,7 +328,11 @@ func parseOpenMausBot(f file) *state {
 		return s
 	}
 	sid := f.m().sid
-	tx, err := st.db.BeginTx(context.Background(), nil)
+	db := st.db.Load()
+	if db == nil {
+		return &state{}
+	}
+	tx, err := db.BeginTx(context.Background(), nil)
 	if err != nil {
 		return &state{}
 	}
