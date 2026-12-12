@@ -3,8 +3,10 @@
 // a picked model is never left out of it, and the foot of the list is a
 // button that draws the rest (#685: Sun1090 picked 10 of OpenCode Zen's 84
 // models and saw 7, then "… 4 more, filter to find them" with no names to
-// filter by). Opening the rest doesn't move the editor. In English and
-// Chinese, Chromium and WebKit.
+// filter by). Opening the rest doesn't move the editor. With models picked
+// the editor first draws the picks alone, the others behind "Show the
+// other n" (9b538a3f3, Picked only); once those are let out, the 80 hold.
+// In English and Chinese, Chromium and WebKit.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -40,6 +42,7 @@ function serve(lang) {
   };
 }
 
+const others = { en: "Show the other 74", zh: "显示其余 74 个" };
 const rest = { en: "Show the other 1", zh: "显示其余 1 个" };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
@@ -65,6 +68,10 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await editor.locator(".mchips .mchip").first().waitFor();
       const chips = editor.locator(".mchips").first();
       const names = (sel) => chips.locator(sel).evaluateAll((cs) => cs.map((c) => c.firstChild.textContent));
+
+      // the picks alone first, the 74 others a click away
+      assert.deepEqual(await names(".mchip"), chosen);
+      await chips.getByRole("button", { name: others[lang], exact: true }).click();
 
       // all ten picked are drawn, the three past 80 too; one unpicked is left out
       assert.deepEqual(await names(".mchip.on"), chosen);
