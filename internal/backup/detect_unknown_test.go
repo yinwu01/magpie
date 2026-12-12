@@ -7,12 +7,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/yetone/magpie/internal/agent"
+	"github.com/yetone/magpie/internal/settings"
 )
 
 // An agent whose look hasn't answered, with none answered before, is
@@ -72,6 +74,76 @@ func TestCollectStopsWhileAnAgentLookHasNotAnswered(t *testing.T) {
 		}
 	case <-time.After(30 * time.Second):
 		t.Fatal("Collect still waiting after 30s on byok.json, whose open never returns")
+	}
+}
+
+// Restore puts in only the agents here, and passes over the fields of
+// one not here (Skipped): an agent whose look hasn't answered is neither,
+// so a restore then stops naming it, as Collect does, rather than telling
+// the user its fields were left as for an agent not on this machine
+// (#9661). It stops before any part is written: the settings the bundle
+// carries stay as they were. An agent not here whose look answered is
+// still passed over.
+func TestRestoreStopsWhileAnAgentLookHasNotAnswered(t *testing.T) {
+	home(t)
+	h := os.Getenv("HOME")
+	t.Setenv("XDG_DATA_HOME", "")
+	byok := filepath.Join(h, ".config", "github-copilot", "byok.json")
+	if err := os.MkdirAll(filepath.Dir(byok), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(byok, 0o600); err != nil {
+		t.Skipf("no FIFO here: %v", err)
+	}
+	type restored struct {
+		r   Result
+		err error
+	}
+	got := make(chan restored, 1)
+	go func() {
+		b := Bundle{Settings: &settings.Settings{Theme: "dark"}, Agents: map[string]string{"copilot-jetbrains.provider": "acme"}}
+		r, err := Restore(b, Parts{Settings: true, Agents: true})
+		got <- restored{r, err}
+	}()
+	answered := false
+	t.Cleanup(func() {
+		// as in TestCollectStopsWhileAnAgentLookHasNotAnswered
+		ide := filepath.Join(h, ".local", "share", "JetBrains", "IntelliJIdea2026.2")
+		if runtime.GOOS == "darwin" {
+			ide = filepath.Join(h, "Library", "Application Support", "JetBrains", "IntelliJIdea2026.2", "plugins")
+		}
+		if err := os.MkdirAll(filepath.Join(ide, "github-copilot-intellij"), 0o755); err != nil {
+			t.Error(err)
+		}
+		letFIFOGo(t, byok, func() bool {
+			if !answered {
+				select {
+				case <-got:
+					answered = true
+				default:
+					return false
+				}
+			}
+			a, err := agent.Find("copilot-jetbrains")
+			return err == nil && a.Detected()
+		})
+		os.Remove(byok)
+	})
+	select {
+	case res := <-got:
+		answered = true
+		if res.err == nil || !strings.Contains(res.err.Error(), "Copilot (JetBrains)") {
+			t.Fatalf("Restore with Copilot (JetBrains)'s look unanswered: %v, skipped %v; want an error naming it", res.err, res.r.Skipped)
+		}
+		if th := settings.Load().Theme; th == "dark" {
+			t.Fatalf("Restore that stopped on Copilot (JetBrains)'s look wrote the settings first: theme %q", th)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("Restore still waiting after 30s on byok.json, whose open never returns")
+	}
+	r, err := Restore(Bundle{Agents: map[string]string{"codex.model": "acme/m"}}, Parts{Agents: true})
+	if err != nil || !slices.Equal(r.Skipped, []string{"codex.model"}) {
+		t.Fatalf("Restore of Codex, not here, while another look is out: %v, skipped %v; want codex.model skipped", err, r.Skipped)
 	}
 }
 

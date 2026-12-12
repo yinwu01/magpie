@@ -36,7 +36,6 @@ import (
 	"time"
 
 	"github.com/yetone/magpie/internal/access"
-	"github.com/yetone/magpie/internal/agent"
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/memory"
@@ -646,6 +645,19 @@ func keysHere(file, here []access.Key, fileSettings *settings.Settings, cur sett
 // machine are set.
 func Restore(b Bundle, parts Parts) (Result, error) {
 	var r Result
+	// an agent whose look hasn't answered stops it before anything is
+	// written: unknown, not missing, its fields would go in Skipped as
+	// though it weren't here (#9661). One whose picks stay here
+	// (AgentsHere, which a restore keeps) takes none, and isn't asked.
+	if parts.Agents && len(b.Agents) > 0 {
+		cur, err := settings.LoadChecked()
+		if err != nil {
+			return r, err
+		}
+		if _, err := profile.HereKnown(notKept(b.Agents, func(id string) bool { return slices.Contains(cur.AgentsHere, id) })); err != nil {
+			return r, fmt.Errorf("agents: %w", err)
+		}
+	}
 	// the sign-ins first: the subscriptions the providers name are signed
 	// in to then, and aren't listed as not signed in (SignIn)
 	if parts.SignIns && b.SignIns != nil {
@@ -819,10 +831,6 @@ func Restore(b Bundle, parts Parts) (Result, error) {
 		}
 	}
 	if parts.Agents && len(b.Agents) > 0 {
-		here := map[string]bool{}
-		for _, a := range agent.Detected() {
-			here[a.ID] = true
-		}
 		// an agent whose picks stay on this computer (AgentsHere) takes
 		// none from elsewhere; unread settings tell nothing, so none go in
 		cur, err := settings.LoadChecked()
@@ -833,6 +841,10 @@ func Restore(b Bundle, parts Parts) (Result, error) {
 		for _, id := range cur.AgentsHere {
 			kept[id] = true
 		}
+		here, err := profile.HereKnown(notKept(b.Agents, func(id string) bool { return kept[id] }))
+		if err != nil {
+			return r, fmt.Errorf("agents: %w", err)
+		}
 		// one value at a time, so one that fails (a model of a subscription
 		// not signed in here) leaves the rest to go in
 		for _, k := range profileKeys(b.Agents) {
@@ -840,7 +852,7 @@ func Restore(b Bundle, parts Parts) (Result, error) {
 			if kept[id] {
 				continue
 			}
-			if !here[id] {
+			if here[id] == nil {
 				r.Skipped = append(r.Skipped, k)
 				continue
 			}
@@ -916,6 +928,18 @@ func AddPlugins(es []plugin.Entry) ([]string, map[string]string) {
 		errs[spec] = err.Error()
 	}
 	return added, errs
+}
+
+// notKept is the keys of fields ("agent.field") whose agent kept
+// doesn't hold.
+func notKept(fields map[string]string, kept func(id string) bool) []string {
+	var out []string
+	for k := range fields {
+		if !kept(k[:max(strings.LastIndex(k, "."), 0)]) {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // profileKeys orders a profile's fields the way ApplyFields does: providers, then

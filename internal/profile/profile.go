@@ -6,7 +6,9 @@ package profile
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -278,6 +280,11 @@ type Applied struct {
 // and its model is set last, over them.
 func Apply(p Profile) (Applied, error) {
 	var out Applied
+	// an agent whose look hasn't answered stops it before the lists are
+	// switched too (ApplyFields)
+	if _, err := HereKnown(slices.Collect(maps.Keys(p.Fields))); err != nil {
+		return out, err
+	}
 	if len(p.Models) > 0 {
 		lists, err := provider.SetModelLists(p.Models)
 		out.Changed = len(lists)
@@ -298,15 +305,17 @@ func Apply(p Profile) (Applied, error) {
 // Only agents found on this computer are written: a profile synced from
 // another one may name agents missing here, and writing their config would
 // make them look installed.
+// An agent p names whose look hasn't answered stops it before anything
+// is written (HereKnown).
 // It returns the number of changes made and the first error encountered.
 func ApplyFields(p map[string]string) (int, error) {
-	agents := map[string]*agent.Agent{}
-	for _, a := range agent.Detected() {
-		agents[a.ID] = a
-	}
 	keys := make([]string, 0, len(p))
 	for k := range p {
 		keys = append(keys, k)
+	}
+	agents, err := HereKnown(keys)
+	if err != nil {
+		return 0, err
 	}
 	// providers first: switching one re-settles the model behind it; then
 	// models, which settle what the other fields (Claude Code's tiers) hang on
@@ -352,6 +361,37 @@ func ApplyFields(p map[string]string) (int, error) {
 		changed++
 	}
 	return changed, nil
+}
+
+// HereKnown is the agents that fields ("agent.field") name that are on
+// this computer, by id, or an error naming those whose look hasn't
+// answered with none answered before (agent.DetectedKnown): unknown, not
+// missing, so what puts fields in stops rather than passing such an
+// agent's over as for one not here (#9661).
+func HereKnown(fields []string) (map[string]*agent.Agent, error) {
+	ids := map[string]bool{}
+	for _, k := range fields {
+		// the last dot: a WSL distro's name may have one
+		ids[k[:max(strings.LastIndex(k, "."), 0)]] = true
+	}
+	here := map[string]*agent.Agent{}
+	var unknown []string
+	for _, a := range agent.All() {
+		if !ids[a.ID] || a.Nested {
+			continue
+		}
+		switch ok, known := a.DetectedAnswer(); {
+		case !known:
+			unknown = append(unknown, a.Name)
+		case ok:
+			here[a.ID] = a
+		}
+	}
+	if len(unknown) > 0 {
+		sort.Strings(unknown)
+		return nil, fmt.Errorf("can't tell yet whether these agents are here: %s", strings.Join(unknown, ", "))
+	}
+	return here, nil
 }
 
 // wanted is the value applying v to a's field key writes: a model of a

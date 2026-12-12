@@ -74,6 +74,60 @@ func TestSnapshotStopsWhileAnAgentLookHasNotAnswered(t *testing.T) {
 	}
 }
 
+// ApplyFields writes only the agents found here: one whose look hasn't
+// answered may be here, and applying a profile then stops naming it, as
+// Snapshot does, rather than passing its fields over as for one not here
+// and saying it was applied (#9661).
+func TestApplyFieldsStopsWhileAnAgentLookHasNotAnswered(t *testing.T) {
+	h := sandbox(t)
+	t.Setenv("XDG_DATA_HOME", "")
+	byok := filepath.Join(h, ".config", "github-copilot", "byok.json")
+	if err := os.MkdirAll(filepath.Dir(byok), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(byok, 0o600); err != nil {
+		t.Skipf("no FIFO here: %v", err)
+	}
+	got := make(chan error, 1)
+	go func() {
+		_, err := ApplyFields(map[string]string{"copilot-jetbrains.provider": "acme"})
+		got <- err
+	}()
+	answered := false
+	t.Cleanup(func() {
+		// as in TestSnapshotStopsWhileAnAgentLookHasNotAnswered
+		ide := filepath.Join(h, ".local", "share", "JetBrains", "IntelliJIdea2026.2")
+		if runtime.GOOS == "darwin" {
+			ide = filepath.Join(h, "Library", "Application Support", "JetBrains", "IntelliJIdea2026.2", "plugins")
+		}
+		if err := os.MkdirAll(filepath.Join(ide, "github-copilot-intellij"), 0o755); err != nil {
+			t.Error(err)
+		}
+		letFIFOGo(t, byok, func() bool {
+			if !answered {
+				select {
+				case <-got:
+					answered = true
+				default:
+					return false
+				}
+			}
+			a, err := agent.Find("copilot-jetbrains")
+			return err == nil && a.Detected()
+		})
+		os.Remove(byok)
+	})
+	select {
+	case err := <-got:
+		answered = true
+		if err == nil || !strings.Contains(err.Error(), "Copilot (JetBrains)") {
+			t.Fatalf("ApplyFields with Copilot (JetBrains)'s look unanswered: %v, want an error naming it", err)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("ApplyFields still waiting after 30s on byok.json, whose open never returns")
+	}
+}
+
 // letFIFOGo gives the FIFO at p a writer until done: each round opens its
 // write end, holds it 50ms and closes it.
 func letFIFOGo(t *testing.T, p string, done func() bool) {
