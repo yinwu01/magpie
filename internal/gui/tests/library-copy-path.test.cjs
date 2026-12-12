@@ -11,6 +11,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const HOME = "/Users/foobra";
@@ -114,8 +115,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await items.nth(0).click();
           await menu.waitFor({ state: "detached" });
           assert.deepEqual((await sent).postDataJSON(), { text: CC });
-          await page.waitForFunction((want) => document.querySelector("#status")?.textContent === want, w.copied).catch(() => {});
-          assert.equal(await page.locator("#status").textContent(), w.copied);
+          await statusReads(page, w.copied);
           assert.deepEqual(calls, [["/api/copy", { text: CC }]]);
 
           // the second item shows it in the file manager

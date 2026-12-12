@@ -12,7 +12,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { openLibTab } = require("./reader.cjs");
+const { openLibTab, statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const HOME = "/Users/kwen";
@@ -88,8 +88,7 @@ const words = {
 };
 
 const statusIs = async (page, want) => {
-  await page.waitForFunction((want) => document.querySelector("#status").textContent === want, want).catch(() => {});
-  assert.equal(await page.locator("#status").textContent(), want);
+  await statusReads(page, want);
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {

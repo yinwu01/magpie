@@ -9,6 +9,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const relay = () => ({
@@ -107,8 +108,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       // still shown: the routing picked stays in the editor's draft
       assert.equal(await chip("bbbbbbbbbb").isVisible(), true);
       // said once state is read again, after the chips are drawn: wait for it
-      await page.waitForFunction((n) => document.querySelector("#status")?.textContent.trim() == n, w.note).catch(() => {});
-      assert.equal((await page.locator("#status").textContent()).trim(), w.note);
+      await statusReads(page, w.note, { trim: true });
 
       if (process.env.ARTIFACT_DIR) await page.locator(".editor .accts").screenshot({ path: path.join(process.env.ARTIFACT_DIR, `${engine}-${lang}-key-weight-rows.png`) });
       // back to Smart hides them

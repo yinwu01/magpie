@@ -18,6 +18,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 const { strings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
@@ -241,7 +242,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         // Codex switched on while its distro is stopped: sent, Pi kept on,
         // and the status says when it is written
         await sw("Codex").click();
-        await page.waitForFunction((want) => document.querySelector("#status").textContent === want, asleep).catch(() => {});
+        await statusReads(page, asleep, { also: posts });
         assert.deepEqual(posts.map((p) => p.what), ["instructions/save"]);
         assert.deepEqual(posts[0].body, { agents: ["claude", CX, PI] });
         assert.equal(await page.locator("#status").textContent(), asleep);

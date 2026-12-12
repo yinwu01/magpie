@@ -23,6 +23,7 @@ const atPointer = async (page, target, menu) => {
   assert((m.y >= py - 2 && m.y <= py + 14) || (m.y + m.h >= py - 14 && m.y + m.h <= py + 2), `menu at y=${m.y}-${m.y + m.h}, pointer at ${py}`);
 };
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 // by-hand/model-x is a pick the vendor's list doesn't have, which magpie
@@ -126,8 +127,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       // the id, not the name it is shown by
       assert.equal(await copyOf("GLM 5.3 Flash"), "zai/glm-5.3-flash");
       // (the fake server has the id before the page has its answer: wait for the footer)
-      await page.waitForFunction((s) => document.querySelector("#status").textContent === s, w.said("zai/glm-5.3-flash")).catch(() => {});
-      assert.equal(await page.locator("#status").textContent(), w.said("zai/glm-5.3-flash"));
+      await statusReads(page, w.said("zai/glm-5.3-flash"));
       assert.equal(await copyOf("cline-free/mimo-v2.6-flash"), "cline-free/mimo-v2.6-flash");
       assert.equal(await copyOf("gpt-5.1"), "gpt-5.1");
       // one picked by hand, which the vendor's list doesn't have

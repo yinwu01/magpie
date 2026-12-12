@@ -11,6 +11,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const HOME = "C:\\Users\\lex";
@@ -107,8 +108,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.deepEqual(await row("Codex · WSL Arch").locator(".lib-tag").allTextContents(), [w.asleep]);
 
         await ubuntu.getByRole("button", { name: w.button, exact: true }).click();
-        await page.waitForFunction((want) => document.querySelector("#status").textContent === want, w.done).catch(() => {});
-        assert.equal(await page.locator("#status").textContent(), w.done);
+        await statusReads(page, w.done);
         assert.deepEqual(calls, [{ distro: "Ubuntu" }]);
         assert.equal(await sw("Claude Code · WSL Ubuntu").isDisabled(), false);
         assert.equal(await sw("Codex · WSL Arch").isDisabled(), true);

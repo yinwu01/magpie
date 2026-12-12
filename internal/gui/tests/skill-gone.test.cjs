@@ -14,6 +14,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const HOME = "/Users/lionel";
@@ -138,7 +139,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
 
         // Update N says the gone ones apart from failures
         await press(page, updN.first());
-        await page.waitForFunction((s) => document.querySelector("#status")?.textContent.trim() === s, w.updated).catch(() => {});
+        await statusReads(page, w.updated, { trim: true, also: posts });
         assert.deepEqual(posts[0], { what: "update-some", body: { names: ["minimal"] } });
         assert.equal((await page.locator("#status").textContent()).trim(), w.updated);
 

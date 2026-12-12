@@ -15,6 +15,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(process.env.MAGPIE_ASSETS || path.resolve(__dirname, "../assets"));
 const back = new Date(Date.now() + 3 * 864e5).toISOString();
@@ -70,8 +71,7 @@ const words = {
 // redraw after it come when they come, and a load-slow one read too soon
 // still showed the line before
 async function statusIs(page, want) {
-  await page.waitForFunction((w) => document.querySelector("#status")?.textContent === w, want, { timeout: 10000 }).catch(() => {});
-  assert.equal(await page.locator("#status").textContent(), want);
+  await statusReads(page, want, { timeout: 10000 });
 }
 const langs = process.env.LANGS ? process.env.LANGS.split(",") : Object.keys(words);
 const widths = process.env.WIDTHS ? process.env.WIDTHS.split(",").map(Number) : [1100, 420];

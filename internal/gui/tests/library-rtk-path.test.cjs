@@ -10,6 +10,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const HOME = "/Users/aimer";
@@ -87,8 +88,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(await row("Codex").locator(".lib-tag").count(), 0);
 
         await v.getByRole("button", { name: w.button, exact: true }).click();
-        await page.waitForFunction((want) => document.querySelector("#status").textContent === want, w.done).catch(() => {});
-        assert.equal(await page.locator("#status").textContent(), w.done);
+        await statusReads(page, w.done);
         assert.deepEqual(calls, ["POST"]);
         assert.equal(await note.count(), 0);
         assert.equal(await row("Pi").locator(".lib-tag").count(), 0);

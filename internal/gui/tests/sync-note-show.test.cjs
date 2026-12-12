@@ -11,7 +11,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { openPart } = require("./reader.cjs");
+const { openPart, statusReads } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 // Wails' words on a Linux with no xdg-open
@@ -75,7 +75,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const note = page.locator("#syncList .sync-note");
       await note.waitFor({ state: "visible" });
       await note.getByRole("button", { name: show[lang], exact: true }).click();
-      await page.waitForFunction(() => document.querySelector("#status").textContent !== "", null, { timeout: 3000 }).catch(() => {});
+      await statusReads(page, FAILED, { timeout: 3000, also: posts });
       assert.deepEqual(posts, ["reveal"], "Show asked for the sync folder");
       const status = page.locator("#status");
       assert.equal(await status.textContent(), FAILED, "the status line says why the folder didn't open");

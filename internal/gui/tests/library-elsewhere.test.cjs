@@ -16,6 +16,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { statusReads } = require("./reader.cjs");
 const { strings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
@@ -195,7 +196,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         // switched on: sent, and the status says where and when it's written
         const said = w("{computer} writes the change into {agent}'s file at its next sync", { agent: HERMES, computer: PC });
         await sw(HERMES).click();
-        await page.waitForFunction((want) => document.querySelector("#status").textContent === want, said).catch(() => {});
+        await statusReads(page, said, { also: posts });
         assert.deepEqual(posts, [{ what: "instructions/save", body: { agents: ["codex", "hermes"] } }]);
         assert.equal(await page.locator("#status").textContent(), said);
         assert.equal(await sw(HERMES).getAttribute("aria-checked"), "true");

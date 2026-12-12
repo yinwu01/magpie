@@ -437,4 +437,19 @@ function recordNavigationErrors(page, engine, errors, onError = (e) => errors.pu
   });
 }
 
-module.exports = { openPage, openRequest, closeRequest, provPrefsProviders, openProvPrefs, inEditor, settled, scrollStill, inView, reach, wheelTo, click, openPart, openLibTab, watchSettingsReads, settingsDrawn, agentRow, openAgentSettings, pickItem, recordNavigationErrors };
+// statusReads waits for the status line (#status) to read `want`, trimmed
+// with trim set. A wait that times out fails there, with the line's text and
+// its title: app.js's status() leaves the title set when its timer clears
+// the text, so a line gone by reads apart from one never said (#8784,
+// #9679). `also` (the posts, say) is put in the message as it is then.
+async function statusReads(page, want, { trim = false, timeout, also } = {}) {
+  const read = ([w, t]) => { const s = document.querySelector("#status")?.textContent ?? ""; return (t ? s.trim() : s) === w; };
+  try {
+    await page.waitForFunction(read, [want, trim], timeout ? { timeout } : {});
+  } catch (e) {
+    const s = await page.locator("#status").evaluate((el) => ({ text: el.textContent, title: el.title })).catch((err) => err.message);
+    throw new Error(`#status never read ${JSON.stringify(want)}: ${JSON.stringify(s)}${also === undefined ? "" : `, ${JSON.stringify(also)}`}: ${e.message}`);
+  }
+}
+
+module.exports = { openPage, openRequest, closeRequest, provPrefsProviders, openProvPrefs, inEditor, settled, scrollStill, inView, reach, wheelTo, click, openPart, openLibTab, watchSettingsReads, settingsDrawn, agentRow, openAgentSettings, pickItem, recordNavigationErrors, statusReads };
