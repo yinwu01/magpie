@@ -14,6 +14,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { scrollStill } = require("./reader.cjs");
 
 const assets = path.resolve(process.env.MAGPIE_ROUTING_ASSETS || path.join(__dirname, "../assets"));
 const models = [
@@ -97,13 +98,19 @@ async function open(t, engine, { lang, theme = "light", web = true, width = 1100
 }
 
 // the reader wheels the row into the middle of the view (code that scrolls
-// is put back: only the reader moves the view)
+// is put back: only the reader moves the view). WebKit works the wheel off
+// over several frames, and under load it was still moving after a fixed
+// 400ms, so a position read then was short of where the view came to rest
+// (#4459). It waits for the view to move (a second at most, as reader.cjs's
+// wheeled), then for it to hold still.
 async function wheelTo(page, row, width) {
-  const dy = await row.evaluate((g) => { const v = document.querySelector("#view-groups");
-    return Math.round(g.getBoundingClientRect().top - v.getBoundingClientRect().top - v.clientHeight / 2); });
+  const view = page.locator("#view-groups");
+  const [dy, was] = await row.evaluate((g) => { const v = document.querySelector("#view-groups");
+    return [Math.round(g.getBoundingClientRect().top - v.getBoundingClientRect().top - v.clientHeight / 2), v.scrollTop]; });
   await page.mouse.move(width / 2, 400);
   await page.mouse.wheel(0, dy);
-  await page.waitForTimeout(400);
+  await page.waitForFunction((was) => document.querySelector("#view-groups").scrollTop !== was, was, { timeout: 1000 }).catch(() => {});
+  await scrollStill(view);
 }
 
 const shot = async (page, name) => {
@@ -130,11 +137,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
 
         // the reader scrolls the card to the middle, then opens its routing
         const view = page.locator("#view-groups");
-        const dy = await card().evaluate((g) => { const v = document.querySelector("#view-groups");
-          return Math.round(g.getBoundingClientRect().top - v.getBoundingClientRect().top - v.clientHeight / 2); });
-        await page.mouse.move(550, 400);
-        await page.mouse.wheel(0, dy);
-        await page.waitForTimeout(400);
+        await wheelTo(page, card(), 1100);
         const at = () => view.evaluate((v) => v.scrollTop + "|" + Math.round([...document.querySelectorAll(".rt-group")].find((r) => r.dataset.id === "auto").getBoundingClientRect().top));
         const before = await at();
         assert.ok(parseInt(before) > 200, `the view must be scrolled down to the group (${before})`);
