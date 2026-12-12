@@ -62,7 +62,22 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await rows.nth(fixtures.length - 1).waitFor();
       for (const width of [1920, 1320, 1240, 1100, 900, 420]) {
         await page.setViewportSize({ width, height: 900 });
-        await page.waitForTimeout(150);
+        // the rows laid out at the new width: Routing lays them out over
+        // frames (a column's width mark a frame after its ResizeObserver,
+        // then metaFit and fitCols), so the page at this width and ten
+        // frames with no box of the rows moving, not a fixed 150ms: under
+        // load the row was read before it took the width (#4650)
+        await page.evaluate((w) => new Promise((done) => {
+          const shape = () => innerWidth + [...document.querySelectorAll(".rt-req, .rt-req :is(.to, .said, .mdl, .meta, .rt-metric)")]
+            .map((e) => { const b = e.getBoundingClientRect(); return [e.className, b.left, b.top, b.width, b.height].join(); }).join("|");
+          let last = "", still = 0, n = 0;
+          const look = () => {
+            const s = shape();
+            if (innerWidth !== w || s !== last) { last = s; still = 0; } else still++;
+            if (still >= 10 || ++n > 300) done(); else requestAnimationFrame(look);
+          };
+          requestAnimationFrame(look);
+        }), width);
         const seen = await rows.evaluateAll((rs) => rs.map((row) => {
           const box = (e) => e.getBoundingClientRect();
           // the text's own width, unrounded: WebKit cut a box a fraction
