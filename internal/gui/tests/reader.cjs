@@ -433,6 +433,9 @@ async function openPage(page, view) {
 function recordNavigationErrors(page, engine, errors, onError = (e) => errors.push(e.message)) {
   page.on("pageerror", (e) => {
     if (engine === "webkit" && /due to access control checks/.test(`${e.message}\n${e.stack || ""}`)) return;
+    // WebKit reports a ResizeObserver round left to the next frame as a
+    // page error at times (#6108, #8283); any other message still counts
+    if (engine === "webkit" && e.message === "ResizeObserver loop completed with undelivered notifications.") return;
     onError(e);
   });
 }

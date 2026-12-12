@@ -27,4 +27,16 @@ for (const engine of ["webkit", "chromium"]) {
     page.emit("pageerror", { message: "TypeError: Load failed", stack: "Fetch API cannot load http://magpie.test/api/groups/savings due to access control checks." });
     assert.equal(errors.length, engine === "webkit" ? 0 : 2);
   });
+
+  // WebKit reports a ResizeObserver round left to the next frame (#6108)
+  test(`${engine}: the ResizeObserver loop notice is let off only in WebKit`, () => {
+    const page = new EventEmitter();
+    const errors = [];
+    recordNavigationErrors(page, engine, errors);
+    const loop = "ResizeObserver loop completed with undelivered notifications.";
+    const other = "ResizeObserver loop limit exceeded";
+    page.emit("pageerror", { message: loop });
+    page.emit("pageerror", { message: other });
+    assert.deepEqual(errors, engine === "webkit" ? [other] : [loop, other]);
+  });
 }
