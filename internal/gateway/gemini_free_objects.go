@@ -134,17 +134,14 @@ func freeObjectSpots(root gjson.Result) []freeObjectSpot {
 }
 
 // geminiFreeObjects is body with each free object under its tools' roots
-// declared as a string of JSON text, for a Gemini model.
+// declared as a string of JSON text, for a Gemini model, and the calls to
+// them in its history with those arguments as that text (freeHistory).
 func geminiFreeObjects(body []byte) []byte {
 	tools := topGet(body, "tools")
 	if !tools.IsArray() || tools.Index <= 0 {
 		return body
 	}
-	type cut struct {
-		from, to int
-		raw      string
-	}
-	var cuts []cut
+	var cuts []freeCut
 	tools.ForEach(func(_, tool gjson.Result) bool {
 		for _, at := range []string{"function.parameters", "parameters", "input_schema"} {
 			root := tool.Get(at)
@@ -168,7 +165,7 @@ func geminiFreeObjects(body []byte) []byte {
 				if t := n.Get("title"); t.Type == gjson.String {
 					raw += `,"title":` + t.Raw
 				}
-				cuts = append(cuts, cut{n.Index, n.Index + len(n.Raw), raw + "}"})
+				cuts = append(cuts, freeCut{n.Index, n.Index + len(n.Raw), raw + "}"})
 			}
 		}
 		return true
@@ -176,6 +173,7 @@ func geminiFreeObjects(body []byte) []byte {
 	if len(cuts) == 0 {
 		return body
 	}
+	cuts = append(cuts, freeHistory(body, freeObjectPathsOf(body))...)
 	sort.Slice(cuts, func(i, j int) bool { return cuts[i].from < cuts[j].from })
 	out := make([]byte, 0, len(body)+len(cuts)*48)
 	last := 0
@@ -188,6 +186,67 @@ func geminiFreeObjects(body []byte) []byte {
 		last = c.to
 	}
 	return append(out, body[last:]...)
+}
+
+// freeCut is a span of a body and what goes in its place.
+type freeCut struct {
+	from, to int
+	raw      string
+}
+
+// freeHistory is the cuts that give each call in body's history to one of
+// tools its arguments as the model wrote them (freeText): Messages'
+// tool_use input, Chat's tool_calls and Responses' function_call items,
+// so an upstream that checks the history sees its own text (#9900).
+func freeHistory(body []byte, tools map[string][]freeArgPath) []freeCut {
+	if len(tools) == 0 {
+		return nil
+	}
+	var cuts []freeCut
+	put := func(v gjson.Result, name string, text bool) {
+		ps := tools[name]
+		if len(ps) == 0 || v.Index <= 0 || v.Index+len(v.Raw) > len(body) || string(body[v.Index:v.Index+len(v.Raw)]) != v.Raw {
+			return
+		}
+		raw := v.Raw
+		if text {
+			raw = v.String()
+		}
+		out := freeText(raw, ps)
+		if out == raw {
+			return
+		}
+		if text {
+			q, err := marshalPlain(out)
+			if err != nil {
+				return
+			}
+			out = string(bytes.TrimSpace(q))
+		}
+		cuts = append(cuts, freeCut{v.Index, v.Index + len(v.Raw), out})
+	}
+	topView(body, "messages").ForEach(func(_, m gjson.Result) bool {
+		m.Get("content").ForEach(func(_, c gjson.Result) bool {
+			if c.Get("type").String() == "tool_use" && c.Get("input").IsObject() {
+				put(c.Get("input"), c.Get("name").String(), false)
+			}
+			return true
+		})
+		m.Get("tool_calls").ForEach(func(_, c gjson.Result) bool {
+			if a := c.Get("function.arguments"); a.Type == gjson.String {
+				put(a, c.Get("function.name").String(), true)
+			}
+			return true
+		})
+		return true
+	})
+	topView(body, "input").ForEach(func(_, it gjson.Result) bool {
+		if a := it.Get("arguments"); it.Get("type").String() == "function_call" && a.Type == gjson.String {
+			put(a, it.Get("name").String(), true)
+		}
+		return true
+	})
+	return cuts
 }
 
 // freeObjectPaths are the JSON-text parameters of each tool the client
@@ -242,6 +301,33 @@ func geminiServed(wires map[string]string, p provider.Provider, model string) bo
 // original schema accepts: an object schema's only a JSON object, an
 // unconstrained one's any JSON value. Everything else stays byte for byte.
 func freeArgs(args string, paths []freeArgPath) string {
+	return freeArgsEach(args, paths, func(v gjson.Result, jsonValue bool) (string, bool) {
+		if v.Type != gjson.String {
+			return "", false
+		}
+		s := strings.TrimSpace(v.String())
+		return s, (jsonValue || strings.HasPrefix(s, "{")) && gjson.Valid(s)
+	})
+}
+
+// freeText undoes freeArgs for a call a client sends back in its history:
+// at each tracked path an object (any value, when unconstrained) goes
+// back to a string of its JSON text, as the model wrote it (#9900).
+func freeText(args string, paths []freeArgPath) string {
+	return freeArgsEach(args, paths, func(v gjson.Result, jsonValue bool) (string, bool) {
+		if !jsonValue && !v.IsObject() {
+			return "", false
+		}
+		// args passed gjson.Valid, so v.Raw is valid JSON
+		q, err := marshalPlain(string(appendCompactJSON(nil, []byte(v.Raw), false)))
+		return string(bytes.TrimSpace(q)), err == nil
+	})
+}
+
+// freeArgsEach is args with the value at each tracked path replaced by
+// what leaf gives for it, when it gives one; everything else stays byte
+// for byte.
+func freeArgsEach(args string, paths []freeArgPath, leaf func(v gjson.Result, jsonValue bool) (string, bool)) string {
 	if len(paths) == 0 || !gjson.Valid(args) {
 		return args
 	}
@@ -253,11 +339,7 @@ func freeArgs(args string, paths []freeArgPath) string {
 	var walk func(v gjson.Result, path []string, jsonValue bool)
 	walk = func(v gjson.Result, path []string, jsonValue bool) {
 		if len(path) == 0 {
-			if v.Type != gjson.String {
-				return
-			}
-			s := strings.TrimSpace(v.String())
-			if (jsonValue || strings.HasPrefix(s, "{")) && gjson.Valid(s) {
+			if s, ok := leaf(v, jsonValue); ok {
 				reps = append(reps, rep{v.Index, len(v.Raw), s})
 			}
 			return

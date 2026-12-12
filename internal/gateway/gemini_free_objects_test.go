@@ -317,3 +317,114 @@ func anStreamArgs(b string) []string {
 	}
 	return []string{args.String()}
 }
+
+// A client sends a Gemini model's call back with the object magpie read
+// back where the model wrote JSON text, and an upstream that checks its
+// history refused it (#9900). On every route, to a Chat, Messages and
+// Responses upstream, it goes up as text again; a call holding the text
+// keeps it, and a GPT model's goes as it came.
+func TestGeminiFreeObjectsHistoryAsText(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	if err := provider.Save(provider.Provider{ID: "relay", Name: "Relay", Key: "k", Chat: "https://relay.test/v1", Anthropic: "https://relay.test",
+		Models: []string{"gemini-4-hydrogen", "gpt-5.5"}}); err != nil {
+		t.Fatal(err)
+	}
+	// a Responses-only relay, so a Responses body goes up as Responses
+	if err := provider.Save(provider.Provider{ID: "rrelay", Name: "Responses relay", Key: "k", Responses: "https://rrelay.test/v1",
+		Models: []string{"gemini-4-hydrogen", "gpt-5.5"}}); err != nil {
+		t.Fatal(err)
+	}
+	var got []byte
+	var gotPath string
+	s := New()
+	s.client = &http.Client{Transport: countTransport(func(r *http.Request) (*http.Response, error) {
+		got, _ = io.ReadAll(r.Body)
+		gotPath = r.URL.Host + r.URL.Path
+		return &http.Response{StatusCode: 400, Header: http.Header{"Content-Type": {"application/json"}},
+			Body: io.NopCloser(strings.NewReader(`{"error":{"message":"no","type":"invalid_request_error"}}`))}, nil
+	})}
+	said := hermesSaid(t)
+	q := func(s string) string { b, _ := json.Marshal(s); return string(b) }
+	responses := `"tools":[{"type":"function","name":"tool_call","parameters":` + hermesToolCall + `}],` +
+		`"input":[{"role":"user","content":"hi"},` +
+		`{"type":"function_call","call_id":"call_1","name":"tool_call","arguments":` + q(hermesWant) + `},` +
+		`{"type":"function_call","call_id":"call_2","name":"tool_call","arguments":` + q(said) + `},` +
+		`{"type":"function_call_output","call_id":"call_1","output":"ok"},{"type":"function_call_output","call_id":"call_2","output":"ok"}]`
+	routes := []struct{ path, prov, up, body string }{
+		{"/v1/chat/completions", "relay", "relay.test/v1/chat/completions", `"max_tokens":16,"tools":[{"type":"function","function":{"name":"tool_call","parameters":` + hermesToolCall + `}}],` +
+			`"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":null,"tool_calls":[` +
+			`{"id":"call_1","type":"function","function":{"name":"tool_call","arguments":` + q(hermesWant) + `}},` +
+			`{"id":"call_2","type":"function","function":{"name":"tool_call","arguments":` + q(said) + `}}]},` +
+			`{"role":"tool","tool_call_id":"call_1","content":"ok"},{"role":"tool","tool_call_id":"call_2","content":"ok"}]`},
+		{"/v1/messages", "relay", "relay.test/v1/messages", `"max_tokens":16,"tools":[{"name":"tool_call","input_schema":` + hermesToolCall + `}],` +
+			`"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":[` +
+			`{"type":"tool_use","id":"toolu_1","name":"tool_call","input":` + hermesWant + `},` +
+			`{"type":"tool_use","id":"toolu_2","name":"tool_call","input":` + said + `}]},` +
+			`{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"ok"},{"type":"tool_result","tool_use_id":"toolu_2","content":"ok"}]}]`},
+		{"/v1/responses", "relay", "relay.test/v1/chat/completions", responses},
+		{"/v1/responses", "rrelay", "rrelay.test/v1/responses", responses},
+	}
+	calls := func(b []byte) []string {
+		var out []string
+		gjson.GetBytes(b, "messages").ForEach(func(_, m gjson.Result) bool {
+			m.Get("tool_calls").ForEach(func(_, c gjson.Result) bool {
+				out = append(out, c.Get("function.arguments").String())
+				return true
+			})
+			m.Get("content").ForEach(func(_, c gjson.Result) bool {
+				if c.Get("type").String() == "tool_use" {
+					out = append(out, c.Get("input").Raw)
+				}
+				return true
+			})
+			return true
+		})
+		gjson.GetBytes(b, "input").ForEach(func(_, it gjson.Result) bool {
+			if it.Get("type").String() == "function_call" {
+				out = append(out, it.Get("arguments").String())
+			}
+			return true
+		})
+		return out
+	}
+	for _, r := range routes {
+		for _, model := range []string{"gemini-4-hydrogen", "gpt-5.5"} {
+			got, gotPath = nil, ""
+			body := `{"model":"` + r.prov + `/` + model + `",` + r.body + `}`
+			rec := httptest.NewRecorder()
+			s.Handler().ServeHTTP(rec, httptest.NewRequest("POST", r.path, strings.NewReader(body)))
+			if got == nil || !json.Valid(got) {
+				t.Fatalf("%s %s: upstream got %q (%d %s)", r.path, model, got, rec.Code, rec.Body)
+			}
+			if gotPath != r.up {
+				t.Fatalf("%s %s via %s: upstream asked at %s, want %s", r.path, model, r.prov, gotPath, r.up)
+			}
+			args := calls(got)
+			if len(args) != 2 {
+				t.Fatalf("%s %s: upstream history has calls %q, want 2:\n%s", r.path, model, args, got)
+			}
+			if model == "gpt-5.5" {
+				if !freeSameJSON(t, args[0], hermesWant) || !freeSameJSON(t, args[1], said) {
+					t.Errorf("%s to %s: GPT's history went as\n%s\n%s\nwant it as it came", r.path, r.up, args[0], args[1])
+				}
+				continue
+			}
+			for i, a := range args {
+				if a != said {
+					t.Errorf("%s to %s: Gemini's history call %d went as\n%s\nwant the arguments as the model wrote them\n%s", r.path, r.up, i+1, a, said)
+				}
+			}
+		}
+	}
+	// a string at an object's place and an untracked field stay
+	paths := []freeArgPath{{keys: []string{"free"}}, {keys: []string{"any"}, jsonValue: true}, {keys: []string{"list", "[]"}}}
+	in := `{"free":{"a": 1},"any":"x","list":[{"b":[2]},"plain"],"other":{"x":1}}`
+	text := freeText(in, paths)
+	if want := `{"free":"{\"a\":1}","any":"\"x\"","list":["{\"b\":[2]}","plain"],"other":{"x":1}}`; text != want {
+		t.Fatalf("freeText:\n%s\nwant\n%s", text, want)
+	}
+	if back := freeArgs(text, paths); !freeSameJSON(t, back, in) {
+		t.Fatalf("freeArgs(freeText) = %s, want %s", back, in)
+	}
+}
