@@ -2,11 +2,11 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。例外：#6372 和下表的 #6373 改 agentcompact.js 的同一条语句，取了一个之后另一个要手工合并。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 34 个提交里 23 个改了产品代码，11 个只改测试；33 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 2 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
+这一轮 36 个提交里 23 个改了产品代码，13 个只改测试；35 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 2 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
 
 上一轮有两个提交因为下面两点没有合（yetone 写在 #8656 和 #6373 里），这一轮避开了：没有提交改 `rowSource`、`logSource` 列表里的文件；没有提交改 `index.html` 加载的核心脚本（体积预算）。只延长 Go 测试在高负载下等待时间的改动这一轮没有做（只改 Go 测试的 #9751、#6777 改的是测试之间遗留的状态）。
 
-## 这一轮的新提交（34 个）
+## 这一轮的新提交（36 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -34,8 +34,10 @@
 | [#6308](https://github.com/yetone/magpie/issues/6308) | VS Code 和 Copilot (JetBrains) 里手动改过的 maxOutputTokens 在同步后保留，直到用户在 magpie 里设置 Max output；这次改动之前手动填的值没有记录，会被覆盖一次。issue 标题里的 route.go 只有 outputOr 的定义，没有写文件的调用，没有可改的地方；dsh 0.1.5 之前的 llm-deepseek 条目（dshMaxTokens）没有改。 | [`1b2e51e4`](https://github.com/yinwu01/magpie/commit/1b2e51e4e1a681458f3ebfe22527911de5146ea4) agent: VS Code and Copilot (JetBrains) keep a max output typed by hand (#6308)<br>分支 `fix/6308-output-kept-editors` | 代码 |
 | [#5977](https://github.com/yetone/magpie/issues/5977) | 组内嵌套分组的按时段规则在时段结束后，会在新一轮把会话交还给分组的正常路由（该分组另有一条未暂停、当前时段成立或不限时段、且指向同一成员的规则时，会话仍留在缓存所在的 key 或账号上），路由页也写明是哪个嵌套分组的哪条规则。 | [`48d778a3`](https://github.com/yinwu01/magpie/commit/48d778a3109e4a697e53d545eed357391393539d) routing: a nested group's hours rule gives its conversation back too (#5977)<br>分支 `fix/5977-nested-hours` | 代码 |
 | [#9942](https://github.com/yetone/magpie/issues/9942) | library-subagents 在点文件路径按钮前先按一下编辑面板的标题栏，解除聚焦的 Name 字段对滚动位置的固定（modalPin），WebKit 下点击不再被其他元素拦截。只改了测试，app.js 没有改。issue 里提到 Safari 或 WebKit 应用的用户可能同样点不到这个按钮：提交正文按代码判断用户自己的滚轮或按键会解除固定，没有在 Safari 上核对。 | [`a6344964`](https://github.com/yinwu01/magpie/commit/a634496499281afd752fc8f0438852ecb9035019) gui tests: library-subagents lets the held Name field go before a click (#9942)<br>分支 `fix/9942-subagent-path-bar` | 测试 |
+| [#9941](https://github.com/yetone/magpie/issues/9941) | library-subagent-front 用 reader.cjs 的 inEditor 以滚轮把编辑面板里的按钮滚进视野，滚动位置不再被 modalPin 恢复，390px 下两个引擎 22 项全部通过。只改了测试，app.js 没有改。 | [`5f2a624b`](https://github.com/yinwu01/magpie/commit/5f2a624bad494d6032f2c60949598a4b3ec451df) gui tests: library-subagent-front scrolls its sheet by the wheel (#9941)<br>分支 `fix/9941-menu-item-reach` | 测试 |
 | [#9824](https://github.com/yetone/magpie/issues/9824) | routing-keys-fold 在断言前先等 agnes-key-09 那一行去掉 on 状态，不再在页面重绘之前读到旧的 on。 | [`fe8c5421`](https://github.com/yinwu01/magpie/commit/fe8c542197ee5e785e393dbce74d3cff81e91107) gui tests: routing-keys-fold waits for the done key to go dark (#9824)<br>分支 `fix/9824-keys-fold-light` | 测试 |
 | [#9808](https://github.com/yetone/magpie/issues/9808) | skill-repo-groups 测试按 #8796 的短名期望 gitlab 分组标题为 me/review，两个引擎都通过。 | [`b99a8d4e`](https://github.com/yinwu01/magpie/commit/b99a8d4ecc268e9a6dcd9f6c4ca1db11b81ce000) gui tests: skill-repo-groups expects a gitlab group's short heading (#9808)<br>分支 `fix/9808-skill-repo-groups` | 测试 |
+| [#9803](https://github.com/yetone/magpie/issues/9803) | phone-tabs 的测试夹具按 library.View 的形状返回空资源库，网关模式下五种语言、两个引擎不再报 lib.servers.filter 页面错误。 | [`378a7a0f`](https://github.com/yinwu01/magpie/commit/378a7a0f86c232a4dc0d00754bd47c85b754796e) gui tests: phone-tabs serves an empty library as magpie sends it (#9803)<br>分支 `fix/9803-phone-tabs-library` | 测试 |
 | [#9802](https://github.com/yetone/magpie/issues/9802) | phone-more-all 按顺序核对 Library 在有 agent 时的 13 个标签（含 context-mode），不再要求 12 个。 | [`bbe93b15`](https://github.com/yinwu01/magpie/commit/bbe93b15a89cf9bb10e29cc40bdb82b5796cbea2) gui tests: phone-more-all expects the Library's 13 tabs with an agent (#9802)<br>分支 `fix/9802-library-tab-count` | 测试 |
 | [#9801](https://github.com/yetone/magpie/issues/9801) | own-signin-remove 的“排在另一个后面”用例现在按 bcb4f8397 的设计，期望 magpie 的首个在用账号有“移除”按钮；tests/README.md 对应条目同步。 | [`3bfa7eee`](https://github.com/yinwu01/magpie/commit/3bfa7eee1f6d49dc9cde17e642d17eb7fb464b9c) gui tests: own-signin-remove expects Remove on magpie's first account (#9801)<br>分支 `fix/9801-own-signin-remove` | 测试 |
 | [#9794](https://github.com/yetone/magpie/issues/9794) | cli-update-admin 的 needs_admin 夹具带上 via: "npm"，与真实接口一致，被拒的更新提示 npm 的建议，两个引擎都通过。 | [`fd9ffd14`](https://github.com/yinwu01/magpie/commit/fd9ffd14415470a45416e4199b8e9140c5ffb5f9) gui tests: cli-update-admin's declined update gets npm's advice (#9794)<br>分支 `fix/9794-admin-fixture-via` | 测试 |
@@ -47,7 +49,7 @@
 
 ## 12-09 那一页上还没合的提交（18 个）
 
-提交都没有改动过。“还能直接套用”是指 12-12 21:52Z 用 `git merge-tree` 把提交和 `origin/main` `3e5d6c017b` 合并，没有冲突；没有重新运行测试。
+提交都没有改动过。“仍可无冲突合并”是指 12-12 21:52Z 用 `git merge-tree` 把提交和 `origin/main` `3e5d6c017b` 合并，没有冲突；没有重新运行测试。
 
 | Issue | 提交 | 现在的情况 |
 | --- | --- | --- |
