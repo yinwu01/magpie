@@ -2,11 +2,11 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 34 个提交里 21 个改了产品代码，13 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
+这一轮 36 个提交里 23 个改了产品代码，13 个只改测试；0 个对应用户报的 issue（表里写了报告人），其余是 yetone 自己开的。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复后再次失败。只改测试的提交里有 3 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。
 
 上一轮 yetone 指出的两点这一轮照做了：没有提交改 `rowSource`、`logSource` 列表里的文件（#8656）；没有提交改 `index.html` 加载的核心脚本（#6373 的体积预算）。只是让 Go 测试在高负载下多等一会儿的改动这一轮没有做。
 
-## 这一轮的新提交（34 个）
+## 这一轮的新提交（36 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -26,11 +26,13 @@
 | [#7153](https://github.com/yetone/magpie/issues/7153) | 浅色主题的 --faint 和 --muted 在所有浅色底色上对比度都达到 4.5:1，且保持 fg-2 > muted > faint 的层级。 | [`c901a89b`](https://github.com/yinwu01/magpie/commit/c901a89b27242ba9f0017522aca33e43485e0546) gui: light quiet text at 4.5:1 on every light ground (#7153)<br>分支 `fix/7153-light-quiet-text-r2` | 代码 |
 | [#6781](https://github.com/yetone/magpie/issues/6781) | 设置页每次重绘不再请求 /api/web-page 和 /api/remote，只在设置或网络分页显示、页面未在服务、HTTPS 开关变化时再请求。 | [`c9cb44b0`](https://github.com/yinwu01/magpie/commit/c9cb44b059d7172146b23b2f6ca35c3e3fac576d) gui: Settings draws don't ask Browser access and Another magpie again (#6781)<br>分支 `fix/6781-ask-once-r2` | 代码 |
 | [#6736](https://github.com/yetone/magpie/issues/6736) | npm 安装遇到 Bun 缓存条目缺文件时，magpie 会删掉该副本和缓存条目并重新下载一次，不再把缺入口文件的插件记为已安装。 | [`ce3482bd`](https://github.com/yinwu01/magpie/commit/ce3482bdfe9e581a1b5e8a81b32833318280d0dc) plugin: an npm add over a broken Bun cache entry is made again (#6736)<br>分支 `fix/6736-npm-cache-entry` | 代码 |
+| [#6718](https://github.com/yetone/magpie/issues/6718) | 保存时改了供应商自身的 Routing（包括从未保存过的已登录账号离开 Smart），正在进行的 Stays: Auto 对话会在下一轮按新路由分配（CLI 改的也生效）。 | [`67b1cdb9`](https://github.com/yinwu01/magpie/commit/67b1cdb918593e09ed3c5e875776f5e2d2594d2b) routing: a provider's routing changed counts at the next turn (#6718)<br>分支 `fix/6718-provider-routing-turn` | 代码 |
 | [#6542](https://github.com/yetone/magpie/issues/6542) | 从同步表单的预览点“保存并同步”时，只在计划与预览一致时保存并同步，否则什么都不保存并提示重新预览。 | [`458266c4`](https://github.com/yinwu01/magpie/commit/458266c48d80dc87df1192fafc045cb9432d0635) sync: Save and sync from the form's preview runs only the sync it showed (#6542)<br>分支 `fix/6542-preview-save-sync` | 代码 |
 | [#6517](https://github.com/yetone/magpie/issues/6517) | Usage 页两个图表右上角的数字现在标明是单小时、单日或单周最高，不再像总量。 | [`16744b76`](https://github.com/yinwu01/magpie/commit/16744b76c30b0f4fdb35b2f428a8aa53855dd8c9) usage: the charts' top number says it is the busiest hour, day or week (#6517)<br>分支 `fix/6517-usage-peak-label` | 代码 |
 | [#6504](https://github.com/yetone/magpie/issues/6504) | 用户在 provider 的模型列表里取消勾选某个模型后，Codex 的 [agents] default_subagent_model 和 [memories] 两个模型也随 model 一起换到该 provider 的第一个已选模型。 | [`4e80d323`](https://github.com/yinwu01/magpie/commit/4e80d323f9f90d543334f6938566667ec8b79084) codex: config.toml's subagent and memory models leave an unchecked model (#6504)<br>分支 `fix/6504-unpicked-subagent` | 代码 |
 | [#6372](https://github.com/yetone/magpie/issues/6372) | 在 Codex 设置里选记忆模型后，Agents 页面不再上移：上下文窗口那一行和重绘同时画出（Chromium 原先上移 80 到 112px）。 | [`98734a03`](https://github.com/yinwu01/magpie/commit/98734a03d5ebc6617a6aebe093965e8a9c5e6c74) agents: picking Codex's memories model keeps the page in place (#6372)<br>分支 `fix/6372-memories-pick-scroll` | 代码 |
 | [#6308](https://github.com/yetone/magpie/issues/6308) | VS Code 和 Copilot (JetBrains) 里手动改过的 maxOutputTokens 在同步后保留，直到用户在 magpie 里设置 Max output。 | [`1b2e51e4`](https://github.com/yinwu01/magpie/commit/1b2e51e4e1a681458f3ebfe22527911de5146ea4) agent: VS Code and Copilot (JetBrains) keep a max output typed by hand (#6308)<br>分支 `fix/6308-output-kept-editors` | 代码 |
+| [#5977](https://github.com/yetone/magpie/issues/5977) | 组内嵌套分组的按时段规则在时段结束后，会在新一轮把会话交还给分组的正常路由（该分组另有可在白天命中且指向同一成员的规则时，仍按缓存留下），路由页也写明是哪个嵌套分组的哪条规则。 | [`48d778a3`](https://github.com/yinwu01/magpie/commit/48d778a3109e4a697e53d545eed357391393539d) routing: a nested group's hours rule gives its conversation back too (#5977)<br>分支 `fix/5977-nested-hours` | 代码 |
 | [#9942](https://github.com/yetone/magpie/issues/9942) | library-subagents 在点文件路径前先按一下表头，放开被聚焦的 Name 字段对滚动的固定，WebKit 下点击不再被挡。 | [`a6344964`](https://github.com/yinwu01/magpie/commit/a634496499281afd752fc8f0438852ecb9035019) gui tests: library-subagents lets the held Name field go before a click (#9942)<br>分支 `fix/9942-subagent-path-bar` | 测试 |
 | [#9824](https://github.com/yetone/magpie/issues/9824) | routing-keys-fold 在断言前等已答完的 agnes-key-09 行熄灭，不再在同一帧前读到残留的 on。 | [`fe8c5421`](https://github.com/yinwu01/magpie/commit/fe8c542197ee5e785e393dbce74d3cff81e91107) gui tests: routing-keys-fold waits for the done key to go dark (#9824)<br>分支 `fix/9824-keys-fold-light` | 测试 |
 | [#9808](https://github.com/yetone/magpie/issues/9808) | skill-repo-groups 测试按 #8796 的短名期望 gitlab 分组标题为 me/review，两个引擎都通过。 | [`b99a8d4e`](https://github.com/yinwu01/magpie/commit/b99a8d4ecc268e9a6dcd9f6c4ca1db11b81ce000) gui tests: skill-repo-groups expects a gitlab group's short heading (#9808)<br>分支 `fix/9808-skill-repo-groups` | 测试 |
