@@ -343,7 +343,11 @@ func withVars(env []string, vars map[string]string) []string {
 // empty npm_config_*, and an empty proxy is none), then what they set, so
 // the last of a name wins where names are one in any case (Windows).
 func npmOver(base []string) []string {
-	want := plugin.NPMEnv(netproxy.EnvDownloads(base))
+	return envOver(base, plugin.NPMEnv(netproxy.EnvDownloads(base)))
+}
+
+// envOver is what makes base want when given over it, as npmOver says.
+func envOver(base, want []string) []string {
 	keys, kvs := map[string]bool{}, map[string]bool{}
 	for _, kv := range want {
 		k, _, _ := strings.Cut(kv, "=")

@@ -1187,7 +1187,7 @@ var brewBottled = func(brew string) bool {
 	defer cancel()
 	cmd := proc.CommandContext(ctx, brew, "info", "rtk")
 	cmd.Stdin = nil
-	cmd.Env = append(os.Environ(), "HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1", "NONINTERACTIVE=1")
+	cmd.Env = append(append(os.Environ(), rtkEnv(rtkLoginKnown)...), "HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1", "NONINTERACTIVE=1")
 	out, err := cmd.Output()
 	ok := err == nil && brewSaysBottled(string(out))
 	bottled.brew, bottled.ok, bottled.at = brew, ok, time.Now()

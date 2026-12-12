@@ -56,8 +56,10 @@ func rtkAdminFolder(c []string, bin string) string {
 
 // runRTKInstaller runs installer c as runInstaller does, but winget's
 // through Windows' administrator prompt when admin, the folder RTK is in,
-// needs one, or when winget answers that it does.
+// needs one, or when winget answers that it does. It runs with rtkEnv's
+// proxy and mirror.
 func runRTKInstaller(c []string, timeout time.Duration, admin string, env ...string) (string, error) {
+	env = rtkEnv(rtkLoginEnv, env...)
 	elevates := rtkElevates && c[0] == "winget"
 	if admin == "" || !elevates {
 		out, err := runPlain(c, timeout, env...)

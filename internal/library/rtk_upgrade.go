@@ -22,6 +22,7 @@ import (
 
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/lazyre"
+	"github.com/yetone/magpie/internal/netproxy"
 	"github.com/yetone/magpie/internal/proc"
 	"github.com/yetone/magpie/internal/source"
 	"github.com/yetone/magpie/internal/steady"
@@ -212,7 +213,7 @@ func askRTKChannel(c []string) (string, error) {
 	}
 	cmd := proc.CommandContext(ctx, c[0], args...)
 	cmd.Stdin = nil
-	cmd.Env = append(os.Environ(), "HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1", "NONINTERACTIVE=1")
+	cmd.Env = append(append(os.Environ(), rtkEnv(rtkLoginKnown)...), "HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1", "NONINTERACTIVE=1")
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err
@@ -878,6 +879,7 @@ func runCargoRTK(c []string, bin string, timeout time.Duration) error {
 		env = append(env, "CARGO_TARGET_DIR="+dir)
 	}
 	removeOldRTKs(bin)
+	env = rtkEnv(rtkLoginEnv, env...)
 	out, err := runPlain(c, timeout, env...)
 	if err == nil || !rtkOnWindows || !cargoInUse(out) {
 		return err
@@ -969,6 +971,40 @@ func runInstaller(c []string, timeout time.Duration, env ...string) (string, err
 		return string(out), installFailed(c, string(out), code, err)
 	}
 	return string(out), nil
+}
+
+// rtkLoginEnv and rtkLoginKnown are what the login shell says of a
+// variable (proc.LoginEnv, and LoginEnvSaid, which takes no lock, so a
+// brew info a read of the RTK card starts doesn't wait while LoginPath
+// asks the shell); vars for tests.
+var (
+	rtkLoginEnv   = proc.LoginEnv
+	rtkLoginKnown = proc.LoginEnvSaid
+)
+
+// brewMirrorVars are Homebrew's mirror variables, as proc.HomebrewVars
+// names them for the login shell.
+var brewMirrorVars = []string{"HOMEBREW_BOTTLE_DOMAIN", "HOMEBREW_API_DOMAIN"}
+
+// rtkEnv is env with what rtk's installer and package manager are given
+// over magpie's environment before it (runInstaller's env): the proxy
+// magpie's own requests take (netproxy.Env, which takes the login
+// shell's when magpie and the system set none), and Homebrew's mirror
+// variables from the login shell (login) where magpie's environment has
+// none. magpie opened from the Dock or a desktop menu has neither of what
+// a user's profile exports, so brew and rtk's script went to Homebrew and
+// GitHub directly, which for a user who reaches them only through a proxy
+// or a mirror fails or runs past Install RTK's five minutes (#4061). The
+// shell is asked first: netproxy reads only what it said last.
+func rtkEnv(login func(string) string, env ...string) []string {
+	var mirror []string
+	for _, k := range brewMirrorVars {
+		if v := login(k); v != "" && os.Getenv(k) == "" {
+			mirror = append(mirror, k+"="+v)
+		}
+	}
+	base := os.Environ()
+	return append(append(envOver(base, netproxy.Env(base)), mirror...), env...)
 }
 
 // installError is an installer that failed: code is its exit code, -1 when

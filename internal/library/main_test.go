@@ -36,6 +36,10 @@ func TestMain(m *testing.M) {
 	// mcp_run_test.go turns it on
 	runOn = false
 	nativeDelivery = false // no test runs an agent's plugin command but its own fake
+	// no RTK install or ask reads the login shell of the computer the
+	// tests run on
+	rtkLoginEnv = func(string) string { return "" }
+	rtkLoginKnown = rtkLoginEnv
 	code := testenv.Run(m)
 	forgetProbes()
 	if left := leftDownloads(tmp); len(left) > 0 && code == 0 {
