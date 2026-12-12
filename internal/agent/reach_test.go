@@ -82,11 +82,30 @@ func TestFakeReachWaitsForAProbeOut(t *testing.T) {
 }
 
 // driftSettled is the agent's drift once the probes it starts have
-// answered: the first ask only starts them.
+// answered: the first ask only starts them. The last ask can start more
+// (one for an address the first ones set), which read the test's fakes
+// (wslRun, the vias, wslOnGateway) and write its HOME, so they are
+// waited for in a cleanup registered here, after the test's fakes, and
+// so run before any of them is put back. fakeReach's own wait comes
+// after those.
 func driftSettled(t *testing.T, a *Agent) *Drift {
 	t.Helper()
+	t.Cleanup(func() {
+		if !probesAnswered() {
+			t.Error("a reach probe outlived its test")
+		}
+	})
 	a.Drift()
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+	if !probesAnswered() {
+		t.Fatal("the probes never answered")
+	}
+	return a.Drift()
+}
+
+// probesAnswered waits up to 5s for every reach probe still out, and
+// says whether they all answered.
+func probesAnswered() bool {
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
 		reach.Lock()
 		busy := false
 		for _, r := range reach.m {
@@ -94,11 +113,12 @@ func driftSettled(t *testing.T, a *Agent) *Drift {
 		}
 		reach.Unlock()
 		if !busy {
-			return a.Drift()
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
 		}
 	}
-	t.Fatal("the probes never answered")
-	return nil
 }
 
 // codexAt is this machine's Codex connected on fake/m1, its config then

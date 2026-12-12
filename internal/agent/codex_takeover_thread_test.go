@@ -12,7 +12,8 @@ import (
 )
 
 // watchCodexThreads stands in for codexThreadsLater's Sync, looking every
-// 10ms, and ends every wait it started when the test ends.
+// 10ms, and ends every wait it started when the test ends: each one has
+// returned, its call of the Sync included, before the Sync is put back.
 func watchCodexThreads(t *testing.T) <-chan struct{} {
 	t.Helper()
 	asked := make(chan struct{}, 4)
@@ -24,7 +25,7 @@ func watchCodexThreads(t *testing.T) <-chan struct{} {
 		codexThreadsFor.Store(0)
 		for end := time.Now().Add(5 * time.Second); ; {
 			codexThreadsMu.Lock()
-			n := len(codexThreadsPending)
+			n := codexThreadsOut
 			codexThreadsMu.Unlock()
 			if n == 0 {
 				break

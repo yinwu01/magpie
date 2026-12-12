@@ -3289,6 +3289,11 @@ func init() { codexThreadsFor.Store(int64(12 * time.Hour)) }
 var (
 	codexThreadsMu      sync.Mutex
 	codexThreadsPending = map[string]bool{}
+	// codexThreadsOut counts the waits still running, to their last
+	// call: a wait lets go of its key before it asks for the Sync, so a
+	// test waits on this, not on codexThreadsPending, before it puts
+	// codexThreadsAgain back
+	codexThreadsOut int
 )
 
 // codexThreadsLater runs codexThreadsAgain once no thread of the Codex
@@ -3313,6 +3318,7 @@ func codexThreadsLater(dir, p string) {
 		return
 	}
 	codexThreadsPending[key] = true
+	codexThreadsOut++
 	codexThreadsMu.Unlock()
 	done := func() {
 		codexThreadsMu.Lock()
@@ -3321,6 +3327,11 @@ func codexThreadsLater(dir, p string) {
 	}
 	wait := codexThreadsWait
 	go func() {
+		defer func() {
+			codexThreadsMu.Lock()
+			codexThreadsOut--
+			codexThreadsMu.Unlock()
+		}()
 		for start := time.Now(); time.Since(start) < time.Duration(codexThreadsFor.Load()); {
 			time.Sleep(wait)
 			if !sessions.CodexThreadsBusyOn(dir, p) {
