@@ -567,6 +567,10 @@ func parseOpenCode(f file) *state {
 	if t := title(info.Title); t != "" && !ocDefaultTitle(t) {
 		s.own().Named = t
 	}
+	var forks map[string]string // the originals' sessions of a fork's copies (opencode_fork.go)
+	if o, ok := f.m().oc.(ocDB); ok && f.agent == "opencode" {
+		forks = ocForkOwners(ocDBPath(f.path), o.db)
+	}
 	var msgs []ocMessage
 	for _, b := range f.m().oc.messages(f.m().sid) {
 		var m ocMessage
@@ -600,7 +604,7 @@ func parseOpenCode(f file) *state {
 			if s.Cwd == "" && m.Path != nil {
 				s.Cwd = m.Path.Cwd
 			}
-			if z, ok := f.m().oc.(zcDB); ok && z.copied(m) {
+			if z, ok := f.m().oc.(zcDB); (ok && z.copied(m)) || ocForkCopied(forks, f.m().sid, m) {
 				continue // the original's session counts it
 			}
 			if t := m.Tokens; t != nil && m.ModelID != "" {

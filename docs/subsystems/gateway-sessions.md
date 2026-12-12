@@ -1815,7 +1815,23 @@ went missing. Verification: `TestCodexForkCountsOnlyItsOwnCalls`,
 `TestCodexForkThatWentOnWorkingKeepsItsOwnCalls`,
 `TestZCodeCopiesCountedOnce`,
 `TestZCodeForkThatWentOnWorkingKeepsItsOwnCalls`. OpenCode's fork copies the same way with
-no pointer to the original, and is still counted twice (#5072).
+no pointer to the original (#5072): a copy keeps the original's
+`time.created` (also its row's `time_created`), completion time, model,
+provider and tokens, and gets a new id made at the fork. Among the rows
+of the old `message` table with one such key, the one with the smallest
+id is the original and the others are not counted, on Usage and Sessions
+(`ocForkOwners` in
+[`opencode_fork.go`](../../internal/sessions/opencode_fork.go)). So a
+copy whose original was already gone is counted once. The lookup reads
+only rows whose `time_created` is in more than one session, and only
+after a message or a session was added or a session deleted (the largest
+message id and the count of sessions), not on each write to OpenCode's
+WAL. OpenCode 2's `session_message` and the JSON `storage/` files
+are not checked. The Sessions page reads every OpenCode session again
+once (its parse version), but OpenCode's call parse version is not
+raised, since that re-keys usage's request cache for every user (#9673):
+a fork's calls kept from before are as they were read until the fork
+changes. Verification: `TestOpenCodeForkCopiesCountedOnce`.
 The other agents the Sessions page reads (Cline,
 Qoder, Grok, Droid, Cursor, Hermes, Alma) have no reader yet (#1607). The
 Context page reads the gateway's own traces, so it shows none of these

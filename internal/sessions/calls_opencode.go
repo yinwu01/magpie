@@ -138,6 +138,7 @@ func resetOCCalls() {
 	ocCallList.Lock()
 	ocCallList.stamp, ocCallList.files = "", nil
 	ocCallList.Unlock()
+	resetOCForks()
 	ocCallDBs.Lock()
 	defer ocCallDBs.Unlock()
 	for p, h := range ocCallDBs.m {
@@ -157,6 +158,10 @@ func readOpenCodeCalls(f file) (*callFile, bool) {
 	st := &callFile{Agent: f.agent, Path: f.path, Session: strings.TrimPrefix(f.key, f.agent+":")}
 	var info ocInfo
 	var msgs [][]byte
+	// the originals' sessions of a fork's copies (opencode_fork.go), and
+	// this session's id among them
+	var forks map[string]string
+	var forkSID string
 	if strings.HasSuffix(f.path, ".json") && fileExists(f.path) {
 		// storage/session/<project>/<id>.json
 		store := ocFiles{filepath.Dir(filepath.Dir(filepath.Dir(f.path)))}
@@ -179,6 +184,9 @@ func readOpenCodeCalls(f file) (*callFile, bool) {
 			}
 			info, _ = store.info(sid)
 			msgs = store.messages(sid)
+			if _, ok := store.(ocDB); ok {
+				forks, forkSID = ocForkOwners(path, db), sid
+			}
 		}) {
 			return st, false
 		}
@@ -188,7 +196,7 @@ func readOpenCodeCalls(f file) (*callFile, bool) {
 	}
 	for _, b := range msgs {
 		var m ocMessage
-		if json.Unmarshal(b, &m) != nil || m.Role != "assistant" || ocGatewayProvider(m.ProviderID) {
+		if json.Unmarshal(b, &m) != nil || m.Role != "assistant" || ocGatewayProvider(m.ProviderID) || ocForkCopied(forks, forkSID, m) {
 			continue
 		}
 		if c, ok := ocCall(st, m, info.Directory); ok {
