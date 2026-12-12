@@ -83,6 +83,7 @@ func setup(t *testing.T, proto provider.Protocol, f *fake) *httptest.Server {
 	t.Cleanup(noRests)
 	t.Setenv("XDG_CONFIG_HOME", testenv.TempDir(t))
 	t.Setenv("XDG_CACHE_HOME", testenv.TempDir(t))
+	shapesWritten(t)
 	up := httptest.NewServer(f)
 	t.Cleanup(up.Close)
 	p := provider.Provider{ID: "fake", Name: "Fake", Key: "k", Models: []string{"m1"}}
@@ -98,6 +99,21 @@ func setup(t *testing.T, proto provider.Protocol, f *fake) *httptest.Server {
 		t.Fatal(err)
 	}
 	return up
+}
+
+// shapesWritten waits for the client-shapes writes a request began
+// (provider.SawClient writes on a goroutine of its own, #9690): now, for
+// an earlier test's, and when the test ends, before its folders go.
+// Called after the folders are set, its cleanup runs before theirs.
+func shapesWritten(t *testing.T) {
+	t.Helper()
+	wait := func(whose string) {
+		if n := provider.ShapesWritten(time.Minute); n > 0 {
+			t.Errorf("%d client-shapes writes %s began still ran a minute later", n, whose)
+		}
+	}
+	wait("an earlier test")
+	t.Cleanup(func() { wait("this test") })
 }
 
 // noRests lifts every rest the package's tests have recorded.

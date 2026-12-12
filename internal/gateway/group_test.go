@@ -62,6 +62,7 @@ func fresh(t *testing.T) {
 	t.Setenv("USERPROFILE", home) // Windows finds the home there
 	t.Setenv("XDG_CONFIG_HOME", testenv.TempDir(t))
 	t.Setenv("XDG_CACHE_HOME", testenv.TempDir(t))
+	shapesWritten(t)
 	// after the test's own cleanups have let its vendors answer, and
 	// before HOME is given back
 	t.Cleanup(func() {

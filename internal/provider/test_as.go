@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/yetone/magpie/internal/filememo"
 )
@@ -108,11 +109,17 @@ func (p Provider) TestsAs(client string) string {
 
 // clientShapes are the headers the gateway last let through for each
 // client, kept in client-shapes.json beside the providers so a test from
-// the CLI has them too. written is what was last written there, so a
-// request whose headers are the same writes nothing.
+// the CLI has them too. noted is the last shape SawClient took, written
+// there or on its way, so a request whose headers are the same writes
+// nothing. pending is what is still to be written, by path; a writer
+// runs while a path has an entry. n counts the writers, and idle is
+// closed when it drops to 0 (ShapesWritten).
 var clientShapes struct {
 	sync.Mutex
-	written map[string]http.Header // by path and client
+	noted   map[string]http.Header            // by path and client
+	pending map[string]map[string]http.Header // by path, then client
+	n       int
+	idle    chan struct{}
 }
 
 func clientShapesPath() string {
@@ -136,7 +143,10 @@ func shapeHeader(k string) bool {
 }
 
 // SawClient notes the headers the gateway let go on as client sent them,
-// for a test asked as client to ask with.
+// for a test asked as client to ask with. It is called on the request's
+// way to its route, so the file is written on a goroutine of its own: a
+// synced write on a busy disk held a Claude Code request past the
+// gateway's unrouted hold, and it was answered 504 (#9690).
 func SawClient(client string, h http.Header) {
 	shape := http.Header{}
 	for k, vs := range h {
@@ -150,21 +160,85 @@ func SawClient(client string, h http.Header) {
 	path := clientShapesPath()
 	clientShapes.Lock()
 	defer clientShapes.Unlock()
-	if clientShapes.written == nil {
-		clientShapes.written = map[string]http.Header{}
+	if clientShapes.noted == nil {
+		clientShapes.noted = map[string]http.Header{}
+		clientShapes.pending = map[string]map[string]http.Header{}
 	}
-	if equalHeaders(clientShapes.written[path+"\x00"+client], shape) {
+	if equalHeaders(clientShapes.noted[path+"\x00"+client], shape) {
 		return
 	}
-	m := readClientShapes(path)
+	clientShapes.noted[path+"\x00"+client] = shape
+	m, running := clientShapes.pending[path]
+	if !running {
+		m = map[string]http.Header{}
+		clientShapes.pending[path] = m
+		if clientShapes.n == 0 {
+			clientShapes.idle = make(chan struct{})
+		}
+		clientShapes.n++
+		// the path it was noted for, not the one named when it runs
+		go writeClientShapes(path)
+	}
 	m[client] = shape
-	b, err := json.MarshalIndent(m, "", "  ")
-	if err != nil {
-		return
+}
+
+// writeClientShapes writes path's pending shapes until none is left, one
+// write at a time, so an older shape is never renamed over a newer one.
+// A shape whose write failed is noted no more, and the next request with
+// it tries again.
+func writeClientShapes(path string) {
+	for {
+		clientShapes.Lock()
+		m := clientShapes.pending[path]
+		if len(m) == 0 {
+			delete(clientShapes.pending, path)
+			if clientShapes.n--; clientShapes.n == 0 {
+				close(clientShapes.idle)
+			}
+			clientShapes.Unlock()
+			return
+		}
+		clientShapes.pending[path] = map[string]http.Header{}
+		clientShapes.Unlock()
+		all := readClientShapes(path)
+		maps.Copy(all, m)
+		err := os.MkdirAll(filepath.Dir(path), 0o700)
+		if err == nil {
+			var b []byte
+			if b, err = json.MarshalIndent(all, "", "  "); err == nil {
+				err = writeFileAtomic(path, b)
+			}
+		}
+		if err != nil {
+			clientShapes.Lock()
+			for c, shape := range m {
+				if k := path + "\x00" + c; equalHeaders(clientShapes.noted[k], shape) {
+					delete(clientShapes.noted, k)
+				}
+			}
+			clientShapes.Unlock()
+		}
 	}
-	os.MkdirAll(filepath.Dir(path), 0o700)
-	if writeFileAtomic(path, b) == nil {
-		clientShapes.written[path+"\x00"+client] = shape
+}
+
+// ShapesWritten waits up to within for the client-shapes writes SawClient
+// began to end, and answers how many writers still run. For tests: a
+// write a request began lands in the test's folder as it is removed, or
+// reads steady.Sync as a later test swaps it, otherwise.
+func ShapesWritten(within time.Duration) int {
+	deadline := time.After(within)
+	for {
+		clientShapes.Lock()
+		n, idle := clientShapes.n, clientShapes.idle
+		clientShapes.Unlock()
+		if n == 0 {
+			return 0
+		}
+		select {
+		case <-idle:
+		case <-deadline:
+			return n
+		}
 	}
 }
 
@@ -192,7 +266,15 @@ var shapeParses atomic.Int64
 // sixth of the list's CPU. A copy goes out, as a request's headers take
 // it.
 func clientShape(client string) http.Header {
-	m, err := filememo.Read("client-shapes", clientShapesPath(), func(b []byte) (map[string]http.Header, error) {
+	path := clientShapesPath()
+	clientShapes.Lock()
+	noted := clientShapes.noted[path+"\x00"+client].Clone()
+	clientShapes.Unlock()
+	if noted != nil {
+		// this process's, which may not be written yet
+		return noted
+	}
+	m, err := filememo.Read("client-shapes", path, func(b []byte) (map[string]http.Header, error) {
 		shapeParses.Add(1)
 		m := map[string]http.Header{}
 		json.Unmarshal(b, &m)
