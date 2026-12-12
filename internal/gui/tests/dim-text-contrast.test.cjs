@@ -8,6 +8,10 @@
 // editor, a menu, the tray panel's), still below the text above them, and
 // the help reads at 4.5:1 on the page with a dark or a mid-grey picture
 // behind it, as appearance.go veils it.
+// #7153: the light theme's --faint was #b9b9c2, 1.95:1 on a white card,
+// and its --muted #85858d 3.66:1. Both read at 4.5:1 on every light
+// ground too (the page, a card, an editor, a menu, the tray panel's),
+// with the steps kept.
 // And 「脱敏这块字体……瘦长的比较别扭」: Insights › Masking's big number
 // was SF Pro Display at weight 100; it is the interface font at the weight
 // and tracking the app's other big numbers have.
@@ -120,12 +124,13 @@ const shot = async (page, name) => {
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  test(`${engine}: the dark theme's quiet text reads at 4.5:1 on every dark ground, below the text above it`, async (t) => {
+  test(`${engine}: each theme's quiet text reads at 4.5:1 on every ground of its own, below the text above it`, async (t) => {
     const browser = await launch(engine);
     t.after(() => browser.close());
-    for (const where of ["?view=library", "?mode=panel"]) {
-      const { ctx, page, errors } = await open(browser, "en", "dark", where === "?mode=panel" ? 360 : 1100, where);
-      await page.waitForFunction((panel) => panel ? document.body.classList.contains("panel") : !!document.querySelector("#view-library .lib-aside"), where === "?mode=panel");
+    for (const [theme, place] of ["dark", "light"].flatMap((th) => ["?view=library", "?mode=panel"].map((p) => [th, p]))) {
+      const where = `${theme} ${place}`;
+      const { ctx, page, errors } = await open(browser, "en", theme, place === "?mode=panel" ? 360 : 1100, place);
+      await page.waitForFunction((panel) => panel ? document.body.classList.contains("panel") : !!document.querySelector("#view-library .lib-aside"), place === "?mode=panel");
       const k = await tokens(page);
       const bg = rgb(k.bg);
       const grounds = { bg, card: over(rgb(k.card), bg), "card-2": over(rgb(k["card-2"]), bg), "pop-bg": over(rgb(k["pop-bg"]), over(rgb(k.card), bg)) };
