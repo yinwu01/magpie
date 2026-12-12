@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -85,21 +86,25 @@ func (s *Server) betas(p provider.Provider, asked []string) []string {
 // provider has one of the user's own (header.anthropic-beta), which Sign
 // added after the agent's: a beta of the user's is left out only once the
 // provider has refused it, as the agent's are, and the retry goes without.
-// The header keeps the name as the user wrote it.
-func (s *Server) fitUserBetas(p provider.Provider, h http.Header) {
+// The header keeps the name as the user wrote it. kept is what it holds
+// then; nil when the provider has none of its own.
+func (s *Server) fitUserBetas(p provider.Provider, h http.Header) (kept []string) {
 	if !slices.ContainsFunc(slices.Collect(maps.Keys(p.Headers)), provider.ListHeader) {
-		return
+		return nil
 	}
+	kept = []string{}
 	for k, vs := range h {
 		if !provider.ListHeader(k) {
 			continue
 		}
 		if bs := s.betas(p, vs); len(bs) > 0 {
 			h[k] = []string{strings.Join(bs, ",")}
+			kept = append(kept, bs...)
 		} else {
 			delete(h, k)
 		}
 	}
+	return kept
 }
 
 // bodyBetas fits a body's anthropic_beta list, as Bedrock's InvokeModel
@@ -152,9 +157,12 @@ var backquoted = lazyre.New("`([^`]+)`")
 // and all (and with advanced-tool-use-2025-11-20).
 var unsupportedBetas = lazyre.New(`(?i)unsupported beta headers?(?:\(s\))?:\s*([a-z0-9][a-z0-9._-]*(?:\s*,\s*[a-z0-9][a-z0-9._-]*)*)`)
 
-// refuseBetas reads the betas an error from p names as unknown, remembers
-// them so p isn't asked them again, and returns those it hadn't already.
-func (s *Server) refuseBetas(p provider.Provider, errBody []byte) []string {
+// refuseBetas reads the betas an error from p names as unknown and
+// remembers them so p isn't asked them again. again is whether any was
+// new, or ctx's try sent it (noteBetasSent) remembered before: the next
+// try leaves it out, so a turn sent while another's refusal of the same
+// beta was read is asked again too (#9853).
+func (s *Server) refuseBetas(ctx context.Context, p provider.Provider, errBody []byte) (again bool) {
 	var named []string
 	if m := unexpectedBetas.FindSubmatch(errBody); m != nil {
 		for _, q := range backquoted.FindAllSubmatch(m[1], -1) {
@@ -163,13 +171,17 @@ func (s *Server) refuseBetas(p provider.Provider, errBody []byte) []string {
 	} else if m := unsupportedBetas.FindSubmatch(errBody); m != nil {
 		named = strings.Split(string(m[1]), ",")
 	}
-	var fresh []string
+	sent := betasSent(ctx)
 	for _, b := range named {
 		b = strings.TrimSpace(b)
-		if b != "" && s.fits(p.ID, betaKey(b), provider.Anthropic) {
-			s.markUnfit(p.ID, betaKey(b), provider.Anthropic)
-			fresh = append(fresh, b)
+		if b == "" {
+			continue
 		}
+		if s.fits(p.ID, betaKey(b), provider.Anthropic) {
+			s.markUnfit(p.ID, betaKey(b), provider.Anthropic)
+			again = true
+		}
+		again = again || slices.Contains(sent, b)
 	}
-	return fresh
+	return again
 }

@@ -8103,9 +8103,9 @@ func (s *Server) forward(ctx context.Context, p provider.Provider, to provider.P
 		return res, err
 	}
 	if to == provider.Anthropic {
-		// the thinking each try sent, for a refusal to be read against
+		// what each try sent, for a refusal to be read against
 		// (thinking_bound.go)
-		ctx = withThinkingSent(ctx)
+		ctx = withTrySent(ctx)
 	}
 	if p.ImageFilesAt(to) {
 		// which images a try named by file (deepseek_files.go)
@@ -8218,8 +8218,9 @@ func (s *Server) forward(ctx context.Context, p provider.Provider, to provider.P
 	}
 	// and what of Claude Code's newest asks it turns away (thinking.display
 	// "updates", a turn's output_config in messages: anthropic_shapes.go),
-	// each learned once, and the thinking blocks Claude says were signed
-	// for another conversation or account (thinking_bound.go)
+	// each learned once and read against what that try sent (#9853), and
+	// the thinking blocks Claude says were signed for another
+	// conversation or account (thinking_bound.go)
 	for range 3 {
 		if err != nil || to != provider.Anthropic || res.StatusCode != http.StatusBadRequest && res.StatusCode != http.StatusUnprocessableEntity {
 			return res, err
@@ -8228,12 +8229,12 @@ func (s *Server) forward(ctx context.Context, p provider.Provider, to provider.P
 		res.Body.Close()
 		res.Body = io.NopCloser(bytes.NewReader(b))
 		sent := s.withoutRefusedShapes(p, body)
-		betas := len(s.refuseBetas(p, b)) > 0
-		shapes := s.refuseShapes(p, b, body)
+		betas := s.refuseBetas(ctx, p, b)
+		shapes := s.refuseShapes(ctx, p, b, body)
 		bound := s.refuseBoundThinking(ctx, p, b, sent)
 		// thinking "enabled" turned away for a model that thinks
 		// adaptively alone (thinking_needed.go)
-		if adaptive := s.refuseEnabledThinking(p, b, body); !betas && !shapes && !bound && !adaptive {
+		if adaptive := s.refuseEnabledThinking(ctx, p, b, body); !betas && !shapes && !bound && !adaptive {
 			return res, nil
 		}
 		res, err = s.forwardOnce(ctx, p, to, path, body, in)
@@ -8351,6 +8352,9 @@ func (s *Server) forwardOnce(ctx context.Context, p provider.Provider, to provid
 		}
 		// auto mode's review goes to Claude alone (automode.go)
 		betas, body = s.serverReview(p, asked, body)
+		// the betas this try sent, for a refusal to be read against
+		// (refuseBetas)
+		noteBetasSent(ctx, betas)
 		if byFile {
 			betas = dsBeta(betas)
 		}
@@ -8660,7 +8664,10 @@ func (s *Server) forwardOnce(ctx context.Context, p provider.Provider, to provid
 		return revokedReply(req, why), nil
 	}
 	if to == provider.Anthropic {
-		s.fitUserBetas(p, req.Header)
+		if bs := s.fitUserBetas(p, req.Header); bs != nil {
+			// the user's own beside them, fitted alike (refuseBetas)
+			noteBetasSent(ctx, bs)
+		}
 	}
 	sent := len(body)
 	// to another magpie, against a body it kept before (remote_dict.go)

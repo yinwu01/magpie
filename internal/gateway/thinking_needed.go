@@ -1,6 +1,8 @@
 package gateway
 
 import (
+	"context"
+
 	"github.com/tidwall/gjson"
 	"github.com/yetone/magpie/internal/lazyre"
 	"github.com/yetone/magpie/internal/provider"
@@ -96,17 +98,26 @@ func (s *Server) thinkingAsTaken(p provider.Provider, body []byte) []byte {
 }
 
 // refuseEnabledThinking learns, from a Messages 400, that p's upstream
-// takes body's model thinking adaptively alone: body sent thinking
+// takes body's model thinking adaptively alone: ctx's try sent thinking
 // "enabled" (thinkingAsTaken) and the refusal says to send it adaptive.
-// true when that is new, so the request is made again, adaptive.
-func (s *Server) refuseEnabledThinking(p provider.Provider, errBody, body []byte) bool {
+// true when the try sent it, remembered before or not, so the request is
+// made again, adaptive; a turn sent while another's refusal was read is
+// asked again too (#9853). Without a noted try, body is read as
+// forwardOnce sends it.
+func (s *Server) refuseEnabledThinking(ctx context.Context, p provider.Provider, errBody, body []byte) bool {
 	m := modelOf(body)
-	if m == "" || !adaptiveNeededRefusal.Match(errBody) || !s.fits(p.ID, adaptiveNeeded(m), provider.Anthropic) {
+	if m == "" || !adaptiveNeededRefusal.Match(errBody) {
 		return false
 	}
-	if topGet(s.thinkingAsTaken(p, body), "thinking").Get("type").String() != "enabled" {
+	sent := thinkingSent(ctx)
+	if sent == nil {
+		sent = s.thinkingAsTaken(p, body)
+	}
+	if topGet(sent, "thinking").Get("type").String() != "enabled" {
 		return false
 	}
-	s.markUnfit(p.ID, adaptiveNeeded(m), provider.Anthropic)
+	if s.fits(p.ID, adaptiveNeeded(m), provider.Anthropic) {
+		s.markUnfit(p.ID, adaptiveNeeded(m), provider.Anthropic)
+	}
 	return true
 }

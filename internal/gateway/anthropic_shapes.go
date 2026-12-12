@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"strings"
 
@@ -147,20 +148,27 @@ var (
 // knownDisplay is a thinking.display every Anthropic endpoint has taken.
 func knownDisplay(d string) bool { return d == "summarized" || d == "omitted" }
 
-// refuseShapes notes what of body the provider turned away in errBody, a
-// 400's; true when body has something to leave out on the next try.
-func (s *Server) refuseShapes(p provider.Provider, errBody, body []byte) bool {
-	fresh := false
+// refuseShapes notes what the provider turned away in errBody, a 400's,
+// read against what ctx's try sent; true when that held something the
+// next try leaves out, remembered before or not, so a turn sent while
+// another's refusal of the same shape was read is asked again too
+// (#9853). Without a noted try, body is read as forwardOnce sends it.
+func (s *Server) refuseShapes(ctx context.Context, p provider.Provider, errBody, body []byte) (again bool) {
 	named := false // a refusal one of the shapes below explains
 	mark := func(key string) {
-		named = true
+		named, again = true, true
 		if s.fits(p.ID, key, provider.Anthropic) {
 			s.markUnfit(p.ID, key, provider.Anthropic)
-			fresh = true
 		}
 	}
+	sent := thinkingSent(ctx)
+	if sent == nil {
+		sent = s.withoutRefusedShapes(p, withoutForeignDisplay(s.thinkingAsTaken(p, body)))
+	}
+	// the messages as they went, so a refusal's index counts those p got
+	wire := s.sentShapes(p, sent)
 	// the display as forwardOnce sends it: a budget turned adaptive asks one
-	if d := gjson.GetBytes(s.thinkingAsTaken(p, body), "thinking.display"); d.Exists() {
+	if d := gjson.GetBytes(sent, "thinking.display"); d.Exists() {
 		if displayRefused.Match(errBody) {
 			mark(shapeDisplay)
 		} else if displayValueRefused.Match(errBody) && !knownDisplay(d.String()) {
@@ -173,33 +181,31 @@ func (s *Server) refuseShapes(p provider.Provider, errBody, body []byte) bool {
 	// shape that explains the refusal (a display's own words, a turn's
 	// effort) keeps it.
 	if !named && thinkingRefused.Match(errBody) {
-		sent := s.withoutRefusedShapes(p, s.thinkingAsTaken(p, body))
 		if th := topGet(sent, "thinking"); th.Exists() {
-			if d := th.Get("display"); d.Exists() && !knownDisplay(d.String()) && s.fits(p.ID, shapeDisplayNew, provider.Anthropic) {
+			if d := th.Get("display"); d.Exists() && !knownDisplay(d.String()) {
 				mark(shapeDisplayNew)
 			} else {
 				mark(shapeThinking)
 			}
 		}
 	}
-	if turnEffortRefused.Match(errBody) && hasTurnEffort(body) {
+	if turnEffortRefused.Match(errBody) && hasTurnEffort(sent) {
 		mark(shapeTurnEffort)
 	}
-	if safeguardsRefused.Match(errBody) && topGet(body, "safeguards").Exists() {
+	if safeguardsRefused.Match(errBody) && topGet(sent, "safeguards").Exists() {
 		mark(shapeSafeguards)
 	}
-	if deferredRefused.Match(errBody) && hasDeferredTools(body) {
+	if deferredRefused.Match(errBody) && hasDeferredTools(wire) {
 		mark(shapeDeferred)
 	}
-	if refsOnlyRefused.Match(errBody) && hasRefsOnlyResult(body) {
+	if refsOnlyRefused.Match(errBody) && hasRefsOnlyResult(wire) {
 		mark(shapeRefsOnly)
 	}
 	if refsRefused(errBody) {
 		// the references in a tool_result themselves; one a deferred
 		// block's refusal names, while such blocks are still sent, is
 		// that refusal's
-		sent := s.sentShapes(p, body)
-		if hasResultRefs(sent) && !(deferredRefused.Match(errBody) && hasDeferredTools(sent)) {
+		if hasResultRefs(wire) && !(deferredRefused.Match(errBody) && hasDeferredTools(wire)) {
 			mark(shapeRefs)
 		}
 	}
@@ -207,7 +213,7 @@ func (s *Server) refuseShapes(p provider.Provider, errBody, body []byte) bool {
 	// messages as they were sent; a refusal naming a user or assistant
 	// message is over something else
 	if m := turnRoleRefused.FindSubmatch(errBody); m != nil {
-		if gjson.GetBytes(s.sentShapes(p, body), "messages."+string(m[1])+".role").String() == "system" {
+		if gjson.GetBytes(wire, "messages."+string(m[1])+".role").String() == "system" {
 			mark(shapeTurnSystem)
 		}
 	}
@@ -216,7 +222,7 @@ func (s *Server) refuseShapes(p provider.Provider, errBody, body []byte) bool {
 	// as sent. One naming a block in it ("messages.2.content.0: unexpected
 	// `tool_use_id`") is about that block.
 	if m := turnContentRefused.FindSubmatch(errBody); m != nil {
-		msg := gjson.GetBytes(s.sentShapes(p, body), "messages."+string(m[1]))
+		msg := gjson.GetBytes(wire, "messages."+string(m[1]))
 		if msgRefs(msg) {
 			mark(shapeRefs)
 		}
@@ -233,20 +239,19 @@ func (s *Server) refuseShapes(p provider.Provider, errBody, body []byte) bool {
 	if !named {
 		if m := turnRefused.FindSubmatch(errBody); m != nil {
 			i := string(m[1]) + string(m[2])
-			if gjson.GetBytes(s.sentShapes(p, body), "messages."+i+".role").String() == "system" {
+			if gjson.GetBytes(wire, "messages."+i+".role").String() == "system" {
 				mark(shapeTurnSystem)
 			}
 		}
 	}
-	return fresh
+	return again
 }
 
-// sentShapes is body as forwardOnce sends p it, as far as the shapes go:
-// what p refused before left out, and the deferred blocks out up front
-// where they always are, so a refusal's message index counts the
-// messages p was sent.
-func (s *Server) sentShapes(p provider.Provider, body []byte) []byte {
-	sent := s.withoutRefusedShapes(p, body)
+// sentShapes is sent, a body with the shapes p refused before left out,
+// as forwardOnce sends p it after: the deferred blocks out up front where
+// they always are, so a refusal's message index counts the messages p
+// was sent.
+func (s *Server) sentShapes(p provider.Provider, sent []byte) []byte {
 	if deferredOutUpFront(p, provider.Anthropic, sent) {
 		sent = withoutDeferredTools(sent)
 	}

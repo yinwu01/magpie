@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -172,32 +173,62 @@ func withoutThinkingBlocks(body []byte, drop func(m, i int, b gjson.Result) bool
 	return b
 }
 
-// thinkingSentKey holds, in a forward's context, the Messages body its
-// last try sent, as forwardOnce left out the thinking blocks refused
-// before (noteThinkingSent).
-type thinkingSentKey struct{}
+// trySentKey holds, in a forward's context, what its last try sent: the
+// Messages body, as forwardOnce left out the shapes and thinking blocks
+// refused before (noteThinkingSent), and the betas (noteBetasSent).
+type trySentKey struct{}
 
-// withThinkingSent is ctx for a forward whose tries note what they sent.
-func withThinkingSent(ctx context.Context) context.Context {
-	return context.WithValue(ctx, thinkingSentKey{}, new(atomic.Pointer[[]byte]))
+type trySent struct {
+	body  atomic.Pointer[[]byte]
+	betas atomic.Pointer[[]string]
+}
+
+// withTrySent is ctx for a forward whose tries note what they sent.
+func withTrySent(ctx context.Context) context.Context {
+	return context.WithValue(ctx, trySentKey{}, new(trySent))
 }
 
 // noteThinkingSent notes body as what ctx's try sent, its thinking as it
 // went.
 func noteThinkingSent(ctx context.Context, body []byte) {
-	if at, ok := ctx.Value(thinkingSentKey{}).(*atomic.Pointer[[]byte]); ok {
-		at.Store(&body)
+	if at, ok := ctx.Value(trySentKey{}).(*trySent); ok {
+		at.body.Store(&body)
 	}
 }
 
 // thinkingSent is what ctx's last try sent; nil when none was noted.
 func thinkingSent(ctx context.Context) []byte {
-	if at, ok := ctx.Value(thinkingSentKey{}).(*atomic.Pointer[[]byte]); ok {
-		if b := at.Load(); b != nil {
+	if at, ok := ctx.Value(trySentKey{}).(*trySent); ok {
+		if b := at.body.Load(); b != nil {
 			return *b
 		}
 	}
 	return nil
+}
+
+// noteBetasSent notes bs as betas ctx's try sent that the next try
+// leaves out once refused (betas fits them).
+func noteBetasSent(ctx context.Context, bs []string) {
+	if at, ok := ctx.Value(trySentKey{}).(*trySent); ok {
+		at.betas.Store(&bs)
+	}
+}
+
+// betasSent is the betas ctx's last try noted, and its body's
+// anthropic_beta (bodyBetas fits those).
+func betasSent(ctx context.Context) []string {
+	at, ok := ctx.Value(trySentKey{}).(*trySent)
+	if !ok {
+		return nil
+	}
+	var bs []string
+	if h := at.betas.Load(); h != nil {
+		bs = slices.Clone(*h)
+	}
+	for _, b := range topGet(thinkingSent(ctx), "anthropic_beta").Array() {
+		bs = append(bs, b.String())
+	}
+	return bs
 }
 
 // refuseBoundThinking reads a 400 from an Anthropic upstream: when it is

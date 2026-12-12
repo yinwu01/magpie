@@ -117,7 +117,7 @@ func TestCommandCodeThinkingRefusalNamesOnlyTheWholeField(t *testing.T) {
 		"Invalid input at thinking_extra",
 	} {
 		s := New()
-		if s.refuseShapes(p, []byte(message), body) {
+		if s.refuseShapes(t.Context(), p, []byte(message), body) {
 			t.Errorf("nested or unrelated refusal %q learned as a whole-field refusal", message)
 		}
 	}
