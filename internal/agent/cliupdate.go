@@ -1138,13 +1138,13 @@ var npmEnv = plugin.NPMEnv
 
 // updateEnv is the environment an update runs in: the proxy magpie's own
 // requests take (a SOCKS5 one bridged for bun, which can't use it: #1409),
-// npm's and pnpm's registry the one in use (npmEnv, #8233), and u's PATH
-// first.
+// npm's and pnpm's registry the one in use (npmEnv, #8233) and bun's too
+// (plugin.BunEnv, #8290), and u's PATH first.
 func updateEnv(u *updater) []string {
 	env := netproxy.Env(os.Environ())
 	switch u.via {
 	case "bun":
-		env = netproxy.EnvForBun(env)
+		env = plugin.BunEnv(netproxy.EnvForBun(env))
 	case "npm", "pnpm":
 		env = npmEnv(env)
 	}

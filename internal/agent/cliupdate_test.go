@@ -575,7 +575,8 @@ func TestUpdateWithBunBridgesSOCKS(t *testing.T) {
 // An agent's CLI updated by npm or pnpm is told the npm registry in use
 // (plugin.NPMEnv), as magpie's plugin installs are: a
 // network that blocks registry.npmjs.org reaches npm only through the
-// registry set on the Plugins page (#8233). bun and Homebrew are not.
+// registry set on the Plugins page (#8233). bun is told it in its own
+// variable (TestUpdateWithBunTakesTheRegistryInUse), Homebrew not at all.
 func TestUpdateWithNpmTakesTheRegistryInUse(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	was := npmEnv
@@ -585,6 +586,32 @@ func TestUpdateWithNpmTakesTheRegistryInUse(t *testing.T) {
 		got := slices.Contains(updateEnv(&updater{via: via, cmd: []string{via, "x"}}), "npm_config_registry=https://npm.corp.example/")
 		if got != want {
 			t.Errorf("%s told the registry: %v, want %v", via, got, want)
+		}
+	}
+}
+
+// An agent's CLI updated by bun is told the npm registry set in magpie in
+// BUN_CONFIG_REGISTRY: updateEnv told it to npm and pnpm only (#8233), so
+// on a network that blocks registry.npmjs.org the registry set on the
+// Plugins page never reached bun add -g (#8290). magpie's setting is the
+// only one bun sees, as npm's is.
+func TestUpdateWithBunTakesTheRegistryInUse(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("NPM_CONFIG_REGISTRY", "")
+	useRegistry(t, "https://npm.corp.example")
+	for _, had := range []string{"", "https://old.example/"} {
+		t.Setenv("BUN_CONFIG_REGISTRY", had)
+		if had == "" {
+			os.Unsetenv("BUN_CONFIG_REGISTRY") // put back by t.Setenv
+		}
+		var got []string
+		for _, kv := range updateEnv(&updater{via: "bun", cmd: []string{"bun", "add", "-g", "x@latest"}}) {
+			if k, v, _ := strings.Cut(kv, "="); strings.EqualFold(k, "BUN_CONFIG_REGISTRY") {
+				got = append(got, v)
+			}
+		}
+		if !slices.Equal(got, []string{"https://npm.corp.example/"}) {
+			t.Fatalf("with BUN_CONFIG_REGISTRY=%q bun is told %q, want only the registry set in magpie", had, got)
 		}
 	}
 }

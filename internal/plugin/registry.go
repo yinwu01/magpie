@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/yetone/magpie/internal/edit"
@@ -177,6 +178,30 @@ func registryEnv(env []string) []string {
 		}
 	}
 	return []string{"BUN_CONFIG_REGISTRY=" + r.URL + "/", "NPM_CONFIG_REGISTRY=" + r.URL + "/"}
+}
+
+// BunEnv is env for a bun magpie starts outside the plugins folder (an
+// agent's CLI update, bun add -g), with the npm registry in use where
+// that bun wouldn't find it itself (#8290): registryEnv's, and a
+// registry= or install.registry in the plugins folder's own .npmrc or
+// bunfig.toml, which a bun run elsewhere doesn't read. A registry told
+// replaces every registry variable env has, as NPMEnv's does.
+func BunEnv(env []string) []string {
+	add := registryEnv(env)
+	if add == nil {
+		r := Registry()
+		if (r.From != FromBunfig && r.From != FromNPMRC) || filepath.Dir(r.Path) != filepath.Clean(Dir()) {
+			return env
+		}
+		add = []string{"BUN_CONFIG_REGISTRY=" + r.URL + "/", "NPM_CONFIG_REGISTRY=" + r.URL + "/"}
+	}
+	out := make([]string, 0, len(env)+len(add))
+	for _, kv := range env {
+		if k, _, _ := strings.Cut(kv, "="); !slices.ContainsFunc(registryVars, func(v string) bool { return strings.EqualFold(k, v) }) {
+			out = append(out, kv)
+		}
+	}
+	return append(out, add...)
 }
 
 // npmOwnKey marks a ctx whose bun installs from npm's own registry where

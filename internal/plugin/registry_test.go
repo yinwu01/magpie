@@ -292,3 +292,52 @@ func TestNPMTakesTheRegistryInUse(t *testing.T) {
 		t.Fatalf("the rest of env is lost: %q", got)
 	}
 }
+
+// A bun magpie starts outside the plugins folder (an agent's CLI update,
+// bun add -g) is told the registry in use in BUN_CONFIG_REGISTRY, which it
+// reads, where it wouldn't find it itself (#8290): magpie's setting, over
+// the environment's own; the login shell's; the plugins folder's .npmrc
+// or bunfig.toml, which a bun run elsewhere doesn't read; npmmirror with
+// the switch on. One the environment, the user's .npmrc or the user's
+// .bunfig.toml names is bun's own to read, and npm's own is told nothing.
+func TestBunElsewhereTakesTheRegistryInUse(t *testing.T) {
+	home, shell := registryHome(t)
+	told := func(env ...string) (got []string) {
+		for _, kv := range BunEnv(env) {
+			if k, v, _ := strings.Cut(kv, "="); strings.EqualFold(k, "BUN_CONFIG_REGISTRY") {
+				got = append(got, v)
+			}
+		}
+		return got
+	}
+	want := func(got []string, w ...string) {
+		t.Helper()
+		if !slices.Equal(got, w) {
+			t.Fatalf("bun is told %q, want %q", got, w)
+		}
+	}
+	want(told())
+	source.China = func() bool { return true }
+	want(told(), "https://registry.npmmirror.com/")
+	writeFile(t, filepath.Join(home, ".npmrc"), "registry=https://npm.corp.example/\n")
+	want(told()) // bun reads ~/.npmrc itself
+	writeFile(t, filepath.Join(home, ".bunfig.toml"), "[install]\nregistry = \"https://bun.corp.example/\"\n")
+	want(told()) // and the user's bunfig
+	writeFile(t, filepath.Join(Dir(), ".npmrc"), "registry=https://plugins.corp.example/\n")
+	want(told(), "https://plugins.corp.example/")
+	os.Remove(filepath.Join(Dir(), ".npmrc"))
+	writeFile(t, filepath.Join(Dir(), "bunfig.toml"), "[install]\nregistry = \"https://plugins-bun.corp.example/\"\n")
+	want(told(), "https://plugins-bun.corp.example/")
+	shell["NPM_CONFIG_REGISTRY"] = "https://shell.example/"
+	want(told(), "https://shell.example/")
+	t.Setenv("BUN_CONFIG_REGISTRY", "https://bun-env.example")
+	want(told("BUN_CONFIG_REGISTRY=https://bun-env.example"), "https://bun-env.example") // bun's own, as it was
+	if _, err := SetRegistry("https://magpie.example/npm/"); err != nil {
+		t.Fatal(err)
+	}
+	// magpie's setting is the only one bun sees, whatever env spells
+	want(told("BUN_CONFIG_REGISTRY=https://bun-env.example", "bun_config_registry=https://x.example", "PATH=/bin"), "https://magpie.example/npm/")
+	if got := BunEnv([]string{"PATH=/bin"}); !slices.Contains(got, "PATH=/bin") {
+		t.Fatalf("the rest of env is lost: %q", got)
+	}
+}
