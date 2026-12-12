@@ -2,11 +2,11 @@
 
 接着 [12-09 那一轮](https://github.com/yinwu01/magpie/tree/patches/2026-12-09) 做的。每行一个提交，都直接基于当时的 `origin/main`，互不依赖。例外两处，取了其中一个之后另一个要手工合并：#6372 和下表的 #6373 改 agentcompact.js 的同一条语句；#8290 和 #9778 改 docs/subsystems/provider-plugins.md 的同一段（这两个提交的代码部分合并无冲突）。一个提交对应一个 issue。作者 yinwu01，提交里没有别的署名行。
 
-这一轮 48 个提交里 30 个改了产品代码，18 个只改测试；47 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 5 个，失败是手工强制或注入出来的（不强制时在这台机器上没有出现或没有试），表里各自写明。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
+这一轮 49 个提交里 30 个改了产品代码，19 个只改测试；48 个对应 yetone 开的 issue，1 个对应我自己开的 issue（#9643）。每个提交的正文写了原因、改法、运行记录和没有试的部分。运行记录一般有三步：旧代码上测试失败，改后通过，手工撤掉修复（只改测试的提交：手工改坏对应的产品代码）后再次失败；少数提交只有改前和改后两步。只改测试的提交里有 6 个，失败是手工强制或注入出来的，强制的做法写在各自那一格和提交正文里。只在 Linux x86_64 上运行，macOS 和 Windows 没有运行，整套测试没有运行。部分提交运行了整个包；internal/gui 等包在这台机器的未改动 main 上已有失败，正文里按名字和 main 做了对比。
 
 上一轮有两个提交因为下面两点没有合（yetone 写在 #8656 和 #6373 里），这一轮避开了：没有提交改 `rowSource`、`logSource` 列表里的文件；改到核心脚本的 #8722 在正文里写了 `TestCoreScriptBudget` 的结果，没有超出预算。只延长 Go 测试在高负载下等待时间的改动这一轮没有做（只改 Go 测试的 #9751、#6777 改的是测试之间遗留的状态）。
 
-## 这一轮的新提交（48 个）
+## 这一轮的新提交（49 个）
 
 | Issue | 改了什么 | 提交 | 类型 |
 | --- | --- | --- | --- |
@@ -58,6 +58,7 @@
 | [#6777](https://github.com/yetone/magpie/issues/6777) | gui 包的测试结束时 webPage 仍是置位状态，整轮运行就失败，取代原来按源码文本查找 Handler(webHost{ 的守卫。main 上还有一个登录测试（TestMCPSignInSaysTheBrowserDidntOpen）直接调用 Handler，结束后 webPage 仍是置位状态，改为走 webPageHandler。新检查在 main 的测试文件上不用强制就会报出这一处；其他情况是手工加一个遗留置位的测试强制出来的。 | [`f67ea573`](https://github.com/yinwu01/magpie/commit/f67ea57320f367a4054d136c3fcd35c92c071fae) gui tests: webPage left set by a test turns the run red (#6777)<br>分支 `fix/6777-webpage-left` | 测试 |
 | [#6108](https://github.com/yetone/magpie/issues/6108) | GUI 测试的 recordNavigationErrors 在 WebKit 下不计入 ResizeObserver loop 提示，其他页面错误照常计入，调用它的全部测试文件都按此处理。失败是手工强制出来的：在页面里注入一个真实的 ResizeObserver 循环后，main 上 issue 里的五个测试文件在 WebKit 下 71 项全部失败，改后 71 项全部通过；不注入时 main 上 71 项全部通过。没有在出现原问题的 WSL 机器、macOS 和 Windows 上运行。 | [`091f2cb0`](https://github.com/yinwu01/magpie/commit/091f2cb061d0a97f966dcf959e61e5d6ad2151e3) gui tests: recordNavigationErrors lets off WebKit's ResizeObserver notice (#6108)<br>分支 `fix/6108-resize-notice` | 测试 |
 | [#4650](https://github.com/yetone/magpie/issues/4650) | routing-request-model 测试在每次改变窗口宽度后，等页面到新宽度且请求行连续十帧不再移动后再测量，不再固定等 150ms。失败是手工强制出来的：把页面的 requestAnimationFrame 各推迟 200ms 后，main 的测试在 Chromium 下 10 项里 5 项失败，改后通过。WebKit 下强制和不强制都没有失败，这个改动是否覆盖 #4650 记录的 WebKit 失败没有验证。 | [`9a5dc553`](https://github.com/yinwu01/magpie/commit/9a5dc55339b82bde214cc39be89c3814720f015d) gui tests: routing-request-model reads the rows once laid out (#4650)<br>分支 `fix/4650-resize-wait` | 测试 |
+| [#4554](https://github.com/yetone/magpie/issues/4554) | update-check 测试在点击后等假服务器收到检查请求（以及 Download 的 /api/open）再断言计数；只改测试，产品代码没有改。失败是手工强制出来的：把假接口的计数推迟 300ms 后，main 的测试 20 项里 12 项失败，改后 22 项全部通过。 | [`16ec0735`](https://github.com/yinwu01/magpie/commit/16ec0735fad3167647dbb78922bb6cf1c589e1ae) gui tests: update-check waits for the check's POST after a click (#4554)<br>分支 `fix/4554-update-post-count` | 测试 |
 
 ## 12-09 那一页上还没合的提交（18 个）
 
