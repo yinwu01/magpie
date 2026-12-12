@@ -14,7 +14,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { reach, watchSettingsReads, settingsDrawn } = require("./reader.cjs");
+const { reach, watchSettingsReads, settingsDrawn, openPart } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const KEY = "0123456789abcdef0123456789abcdef";
@@ -55,6 +55,18 @@ function server(lang, web, posts, gets) {
     await route.fulfill({ body: await fs.readFile(file), contentType });
   };
 }
+
+// countAsks counts the page's GETs of api/<route> from here on, as they are
+// sent: api() calls fetch before its first await, so a draw's ask is
+// counted by the time the draw returns
+const countAsks = (page, route) => page.evaluate((route) => {
+  window.__asks = 0;
+  const f = window.fetch;
+  window.fetch = function (input, init) {
+    if (input === "api/" + route && !init?.body) window.__asks++;
+    return f.apply(this, arguments);
+  };
+}, route);
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   test(engine + ": Browser access turns the app's page on for a browser, with its key", async (t) => {
@@ -162,6 +174,41 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.deepEqual(over, [], "rows wider than the window");
       const cut = await list.evaluate((l) => [...l.querySelectorAll(".row.pref .name")].filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent));
       assert.deepEqual(cut, [], "names cut off");
+      assert.deepEqual(errors, []);
+    });
+
+    // each Settings draw asked again (#6781): renderSettings has dozens of
+    // callers, every poll and every setting saved among them. Asked again
+    // once HTTPS is saved on, the part comes to show again, or while a
+    // port is taken.
+    await t.test("Settings drawn again asks only when the answer can have moved", async () => {
+      const { page, errors, tr } = await open("en", false);
+      const list = page.locator("#webPageList");
+      await list.locator(".row.pref").first().waitFor();
+      // the ask in flight answered (no such flag before #6781: none to wait on)
+      await page.waitForFunction(() => typeof webPageAsking === "undefined" || !webPageAsking);
+      await countAsks(page, "web-page");
+      const asks = async () => { await page.waitForFunction(() => typeof webPageAsking === "undefined" || !webPageAsking); return page.evaluate(() => __asks); };
+      await page.evaluate(() => { for (let i = 0; i < 5; i++) renderSettings(); });
+      assert.equal(await asks(), 0, "five Settings draws");
+      await page.evaluate(() => { prefs.https = true; renderSettings(); renderSettings(); });
+      assert.equal(await asks(), 1, "HTTPS saved on");
+      await openPart(page, "general");
+      await page.waitForFunction(() => document.querySelector("#setPage-network").hidden);
+      await openPart(page, "network");
+      await page.waitForFunction(() => __asks > 1);
+      assert.equal(await asks(), 2, "Network shown again");
+
+      const local = list.getByRole("button", { name: await tr("This computer") });
+      await reach(page, local);
+      await local.click();
+      const field = list.locator("input.gateway-port");
+      await field.fill("3500");
+      await list.getByRole("button", { name: await tr("Apply") }).click();
+      await list.locator(".web-page-link-row .sub.err").waitFor();
+      const before = await asks();
+      await page.evaluate(() => renderSettings());
+      assert(await asks() > before, "a taken port is asked again");
       assert.deepEqual(errors, []);
     });
 

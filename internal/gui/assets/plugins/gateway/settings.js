@@ -851,9 +851,23 @@ function renderJoin(s, box) {
 // network. The page always asks for its key: the link carries it, and a
 // browser without it gets nothing. The app's windows alone draw it; a
 // browser on the page can't turn it off under itself.
-let webPageState = null, webPagePort = null;
-// Each draw asks again, as a port another program held can come free; the
-// answer draws without asking.
+let webPageState = null, webPagePort = null, webPageAsking = false, webPageTold = "";
+// Asked while Settings shows (its search finds the rows from any part),
+// again each time Settings or its Network part comes to show (another
+// window or the command line can change it), while the answer says the
+// page isn't served (a port another program held can come free), and
+// once HTTPS or client certificates are saved on or off. Other draws ask
+// nothing: renderSettings has dozens of callers, every poll among them,
+// and each one asked (#6781). The answer draws without asking.
+const webPageSaid = () => "told " + !!prefs?.https + !!prefs?.mtls;
+for (const n of [$("#view-settings"), $("#setPage-network")]) {
+  if (n) new MutationObserver(() => {
+    if (n.hidden || web) return;
+    webPageTold = ""; remoteTold = false;
+    renderWebPage();
+    renderRemote();
+  }).observe(n, { attributes: true, attributeFilter: ["hidden"] });
+}
 function renderWebPage(asked) {
   const head = $("#webPageHead"), box = $("#webPageList");
   if (!box) return;
@@ -863,7 +877,13 @@ function renderWebPage(asked) {
     if (!asked) window.renderPasskeys ? renderPasskeys() : import(new URL("passkeys.js", document.baseURI).href).then(() => renderPasskeys(), () => {});
     return;
   }
-  if (!asked) api("web-page").then((r) => { webPageState = r; renderWebPage(true); }).catch(() => {});
+  const was = webPageState;
+  if (!asked && view === "settings" && !webPageAsking && (webPageTold !== webPageSaid() || !was || (was.mode && (!was.serving || was.error)))) {
+    webPageAsking = true;
+    const said = webPageSaid();
+    api("web-page").then((r) => { webPageState = r; webPageTold = said; }, () => {})
+      .finally(() => { webPageAsking = false; renderWebPage(true); });
+  }
   const s = webPageState;
   if (!s) return;
   const set = (body) => writingPrefs(api("web-page", body))
@@ -926,7 +946,7 @@ function renderWebPage(asked) {
 // as a browser is; the app checks the key before opening it and keeps the
 // address and key on this computer alone (remote.go). The key is never
 // read back into the page. The app's windows alone draw it.
-let remoteState = null, remoteDraft = { url: null, key: "" };
+let remoteState = null, remoteDraft = { url: null, key: "" }, remoteAsking = false, remoteTold = false;
 function remoteSays(m) {
   let x;
   if (/^type the other magpie's address/.test(m)) return t("Type the other magpie’s address");
@@ -948,7 +968,12 @@ function renderRemote(asked) {
   if (!box) return;
   head.hidden = box.hidden = web;
   if (web) return;
-  if (!asked) api("remote").then((r) => { remoteState = r; renderRemote(true); }).catch(() => {});
+  // asked as Browser access is, above, with no live state to wait on
+  if (!asked && view === "settings" && !remoteAsking && !remoteTold) {
+    remoteAsking = true;
+    api("remote").then((r) => { remoteState = r; remoteTold = true; }, () => {})
+      .finally(() => { remoteAsking = false; renderRemote(true); });
+  }
   const s = remoteState;
   if (!s) return;
   const row = (name, ...tools) => {
