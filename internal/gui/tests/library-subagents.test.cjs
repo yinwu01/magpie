@@ -338,6 +338,13 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal((await file.locator(".lib-path").textContent()).trim(), "~/.magpie/library/subagents/reviewer.md");
         await ed.getByText(w("Edit it in any editor or agent: magpie takes the change in and gives it to the agents"), { exact: true }).waitFor();
         assert.equal((await ed.locator(".lib-subagentfile-err").textContent()).trim(), BAD);
+        // the name field the sheet focused holds the fields where they are
+        // (modalPin), and puts back a scroll no reader made, Playwright's
+        // scroll to the path included: WebKit sent its scroll event before
+        // the click, so the click landed on the sheet's foot. A press on
+        // the head is the reader's and lets the fields go, as a reader's
+        // press outside a field does
+        await press(page, ed.locator(".ehead b"));
         await file.locator(".lib-path").click();
         for (let i = 0; !reveals.length && i < 100; i++) await new Promise((r) => setTimeout(r, 50));
         assert.deepEqual(reveals, [FILE]);
