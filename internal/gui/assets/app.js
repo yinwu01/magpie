@@ -9223,7 +9223,7 @@ function holdModal(later) {
   // refresh button it put back), held as one standIn finds
   const copy = modalHold.copy;
   modalHold.copy = null;
-  if (copy?.isConnected && d.contains(copy)) { const c = modalDepth(copy, d); if (c != null) { modalHold.at = copy; y = c; stood = true; } }
+  if (copy && d.contains(copy)) { const c = modalDepth(copy, d); if (c != null) { modalHold.at = copy; y = c; stood = true; } }
   if (y == null && !modalHold.at?.isConnected) {
     const s = modalStandIn(d);
     if (s) { modalHold.at = s; y = modalDepth(s, d); stood = y != null; }
@@ -9374,7 +9374,6 @@ function openModal(content, quiet) {
   for (const c of ["wide", "roomy"]) d.classList.toggle(c, content.classList.contains(c));
   // Keep focus through a redraw of an open editor.
   const active = d.contains(document.activeElement) ? document.activeElement : null;
-  const focusID = active?.id;
   // found again by what it is and says, its aria-label or its label's
   // words: the same one of several alike (each account's Refresh this
   // card); by its place among the controls only when none is, since a
@@ -9383,7 +9382,7 @@ function openModal(content, quiet) {
   const ctl = "input, textarea, select, button";
   const said = (n) => n.tagName + n.type + (n.getAttribute("aria-label") ?? (n.closest("label") || n).textContent);
   const me = active && said(active), alike = (n) => [...n.querySelectorAll(ctl + ", [aria-label]")].filter((c) => said(c) == me);
-  const focusIndex = active ? [...d.querySelectorAll(ctl)].indexOf(active) : -1, focusNth = alike(d).indexOf(active);
+  const was = [...d.querySelectorAll(ctl)], focusNth = alike(d).indexOf(active);
   const held = !fresh && d.contains(modalHold.at) ? modalHold.at : null;
   if (fresh) modalReturnFocus = document.activeElement;
   d.replaceChildren(content);
@@ -9396,12 +9395,17 @@ function openModal(content, quiet) {
   m.hidden = false;
   if (fresh) modalBackground(true);
   if (fresh) markModalSaved();
-  const focus = focusID && content.querySelector("#" + CSS.escape(focusID))
-    || alike(content)[focusNth]
-    || content.querySelectorAll(ctl)[focusIndex];
+  const now = content.querySelectorAll(ctl);
+  const same = active?.id && content.querySelector("#" + CSS.escape(active.id)) || alike(content)[focusNth];
+  const focus = same || now[was.indexOf(active)];
   // the focus given back is not a press: what was pressed stays held, by
-  // the element a redraw put back or by the focused copy of it
-  const copy = held && (content.contains(held) ? held : held === active && focus) || null;
+  // the element a redraw put back or by the focused copy of it. One found
+  // only by its place among the controls is held only when the redraw
+  // kept as many controls: then it is taken for the pressed one with new
+  // words (Show that says Hide). With more or fewer it can be another
+  // one, and held it would scroll the body to where the pressed one was
+  // (#6416, the bulk box's Add put where Paste several had been)
+  const copy = held && (content.contains(held) ? held : held === active && (now.length == was.length ? focus : same));
   modalRefocus = !!copy;
   try { (focus || content.querySelector("input:not([disabled]), textarea, select, button:not([disabled])") || d).focus(NO_SCROLL); }
   finally { modalRefocus = false; }
