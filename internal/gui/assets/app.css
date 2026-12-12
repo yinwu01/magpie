@@ -4465,7 +4465,9 @@ body:not(.side-nav) #addSheet > .row-head.stuck::before { opacity: 1; box-shadow
 .editor .qg .sess-pick { max-width: 100%; justify-self: start; }
 .editor .pair.qg-alert input { flex: 0 1 88px; width: 88px; min-width: 0; }
 .editor .qg-pct { color: var(--muted); font-size: 12px; }
-.editor .qgs > .qg-add { align-self: flex-start; }
+/* a button whose words are longer than a narrow column (de at 420px)
+   wraps them, as a text field would, instead of running past it (#5336) */
+.editor .qgs > .qg-add { align-self: flex-start; max-width: 100%; white-space: normal; text-align: start; }
 @media (max-width: 760px) { .editor .qg-in { grid-template-columns: minmax(0, 1fr); gap: 4px; } .editor .qg-in > label { text-align: left; } }
 .editor .bal-found { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .editor .bal-found span { overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
@@ -5145,6 +5147,8 @@ img.nav-ic { border-radius: 3px; object-fit: contain; }
 .proxy-segs input:focus, input.words:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .proxy-segs input::placeholder, input.words::placeholder { color: var(--faint); }
 input.words { width: 240px; max-width: 100%; }
+/* a textarea is as wide as its cols, which can be past a narrow column */
+textarea.words { max-width: 100%; }
 /* Settings → Long conversations: 272K or the size typed, beside it (#876) */
 .compact-at { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .row.pref .compact-at .segs { margin-left: 0; }
@@ -6502,7 +6506,7 @@ body .row.agent .ag-prefs .row.pref .who { display: block; }
 
 /* a provider's rate windows (#2463): the editor's rows, a day chip each,
    a span and a rate beside them */
-.rate-windows > button { align-self: start; }
+.rate-windows > button { align-self: start; max-width: 100%; white-space: normal; text-align: start; }
 .rate-win { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rate-win .day-chips { display: flex; gap: 2px; }
 .rate-win .day-chip { min-width: 24px; height: 24px; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); font: inherit; font-size: 11px; }

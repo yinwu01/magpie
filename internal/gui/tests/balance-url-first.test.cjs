@@ -40,6 +40,14 @@ function server(lang, list) {
   };
 }
 
+// what of Advanced runs past its column: how far it scrolls sideways,
+// and the elements whose right edge is past its own
+const overflow = (page) => page.locator(".editor details.advanced").evaluate((adv) => {
+  const a = adv.getBoundingClientRect();
+  const out = [...adv.querySelectorAll("*")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > a.right + 1);
+  return { scroll: adv.scrollWidth - adv.clientWidth, out: out.map((e) => `${e.tagName.toLowerCase()}.${e.className} "${e.textContent.trim().slice(0, 40)}" +${Math.round(e.getBoundingClientRect().right - a.right)}px`) };
+});
+
 // the order the rows of Advanced come in, by their labels
 const order = (page, labels) => page.locator(".editor details.advanced").evaluate((adv, labels) => {
   const all = [...adv.querySelectorAll("*")].filter((e) => !e.children.length && labels.includes(e.textContent.trim()));
@@ -85,6 +93,10 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
             return { inside: rows.every((e) => { const r = e.getBoundingClientRect(); return r.right <= a.right + 1; }), url: adv.querySelector(".bal-url").getBoundingClientRect().width >= 120 };
           });
           assert.deepEqual(fit, { inside: true, url: true });
+          // and so does every other row of Advanced, the Rests tick's
+          // label among them: nothing in it runs past its column (#5336)
+          await page.locator(".editor details.advanced .retry-in-place").waitFor();
+          assert.deepEqual(await overflow(page), { scroll: 0, out: [] }, "every row of Advanced fits its column");
 
           // one with no Balance URL keeps Advanced shut, as before
           await page.locator(".editor .bar .ed-cancel").click();
@@ -96,6 +108,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await page.locator(".editor details.advanced > summary").click();
           const [nu, nf, na] = await order(page, labels);
           assert(nu >= 0 && nf > nu && na > nf, `new: ${[nu, nf, na]}`);
+          await page.locator(".editor details.advanced .retry-in-place").waitFor();
+          assert.deepEqual(await overflow(page), { scroll: 0, out: [] }, "new: every row of Advanced fits its column");
           assert.deepEqual(errors, []);
           await context.close();
         });

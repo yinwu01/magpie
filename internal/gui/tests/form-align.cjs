@@ -19,6 +19,14 @@ async function formRows(page, root = ".editor") {
             const top = r.top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop);
             r = { top, height: lh };
           }
+          // a button whose words wrap (a long label in a narrow column):
+          // its first line of words, as the label sits on that line
+          if (n.matches("button")) {
+            const rg = document.createRange();
+            rg.selectNodeContents(n);
+            const lines = [...rg.getClientRects()].filter((x) => x.width > 0 && x.height > 0);
+            if (new Set(lines.map((x) => Math.round(x.top))).size > 1) r = lines[0];
+          }
           return { r, what: n.tagName.toLowerCase() + "." + [...n.classList].join(".") };
         }
       }
