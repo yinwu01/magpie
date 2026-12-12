@@ -278,15 +278,28 @@ func backupRoutes(mux *http.ServeMux, w Windows) {
 		var brought []string
 		switch r.PathValue("action") {
 		case "save": // and sync at once, so a wrong address or password shows now
-			var c davsync.Config
-			if err = json.NewDecoder(r.Body).Decode(&c); err == nil {
-				err = davsync.Configure(c)
+			var in struct {
+				davsync.Config
+				// the form's preview, when its Save and sync is the one pressed:
+				// only the sync it showed runs (#6542)
+				PreviewToken string `json:"previewToken"`
+			}
+			if err = json.NewDecoder(r.Body).Decode(&in); err == nil {
+				if in.PreviewToken != "" {
+					err = davsync.SavePreviewed(ctx, in.Config, in.PreviewToken)
+				} else {
+					err = davsync.Configure(in.Config)
+				}
 			}
 			if err != nil { // said in the form, what was typed in it kept
 				fail(rw, err)
 				return
 			}
-			err = busy(davsync.SyncNow(ctx)) // how it went is in the status
+			if in.PreviewToken == "" {
+				err = busy(davsync.SyncNow(ctx)) // how it went is in the status
+			} else if err = davsync.SyncPreviewed(ctx, in.PreviewToken); !errors.Is(err, davsync.ErrPlanChanged) {
+				err = busy(err)
+			}
 		case "now":
 			err = busy(davsync.SyncNow(ctx))
 		case "preview": // what syncing would do (#6428): the setup saved, or the form's when one is sent

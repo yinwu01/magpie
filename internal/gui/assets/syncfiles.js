@@ -358,16 +358,21 @@ window.davForm = function (v) {
     const f = form();
     if (typeof f === "string") return say(f);
     peek.classList.add("busy");
-    try { askSyncPreview(await api("davsync/preview", { form: f }), () => save.click()); } catch (e) { say(t(e.message)); }
+    // its Save and sync is this form's save with the preview's token, so
+    // only the sync shown runs (#6542)
+    try { askSyncPreview(await api("davsync/preview", { form: f }), (token) => { previewed = token; save.click(); }); } catch (e) { say(t(e.message)); }
     peek.classList.remove("busy");
   };
+  let previewed = "";
   save.onclick = async () => {
+    const token = previewed;
+    previewed = "";
     if (!(await openPasted())) return;
     const f = form();
     if (typeof f === "string") return say(f);
     save.classList.add("busy");
     try {
-      const r = await api("davsync/save", f);
+      const r = await api("davsync/save", token ? { ...f, previewToken: token } : f);
       // saved: the sign-in is taken, its account the one saved
       if (f.googleSignIn) { gdAccount = gdEmail; gdSignIn = gdEmail = ""; }
       if (!r.error) syncOpen = "";
@@ -376,7 +381,7 @@ window.davForm = function (v) {
       refreshAfterSync();
     } catch (e) {
       save.classList.remove("busy");
-      say(e.message);
+      say(t(e.message));
     }
   };
   return ed;
@@ -619,8 +624,9 @@ window.askUpload = function (f) {
 
 // askSyncPreview shows what syncing now would do (#6428, jinpwng on X),
 // nothing done yet: what comes here, what goes to the server, and what
-// stays as it is. go is the form's save, when the preview is of a setup
-// not saved yet; otherwise the sync shown is the one run, or none.
+// stays as it is. go is the form's save, given the preview's token, when
+// the preview is of a setup not saved yet; otherwise the sync shown is the
+// one run, or none.
 window.askSyncPreview = function (plan, go) {
   const ed = el("div", "editor restore-ask sync-preview");
   const draw = (plan, note) => {
@@ -672,7 +678,7 @@ window.askSyncPreview = function (plan, go) {
       const ok = el("button", "text primary", t(go ? "Save and sync" : "Sync now"));
       ok.onclick = async (e) => {
         e.stopPropagation();
-        if (go) { closeConfirmAsk(); go(); return; }
+        if (go) { closeConfirmAsk(); go(plan.token); return; }
         ok.disabled = true;
         ok.classList.add("busy");
         try {

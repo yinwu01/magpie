@@ -463,8 +463,12 @@ it does, and take it back.
   (`state.justRead`, never saved), and its sync asks for that version
   conditionally rather than reading it again, so a changed file is read
   twice, not three times (`TestPreviewReadsAsASync`). A preview from the form (`PreviewWith`) is of the
-  unsaved setup, and its Save and sync is
-  the form's ordinary save, without a token. Reached by Settings → Sync →
+  unsaved setup, following the server as the saved one does. Its Save and
+  sync sends the form with the preview's token (`previewToken`):
+  `SavePreviewed` saves the setup only while a new preview of the form has
+  the same token, else it saves nothing and returns `ErrPlanChanged`, said
+  in the form, and the sync after it is `SyncPreviewed`'s
+  (`TestSaveAndSyncFromTheFormsPreview`, #6542). Reached by Settings → Sync →
   Preview a sync, the form's Preview, `/api/davsync/preview`,
   `/api/davsync/sync-previewed` and `magpie <webdav|s3|github|azure|drive> preview`.
 - **Undo.** A sync that brings parts in keeps this computer's setup first

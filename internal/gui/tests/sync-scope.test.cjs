@@ -13,6 +13,8 @@
 //   sends the preview's token; a stale one is shown again, as it is now.
 // - Undo the last sync asks first; a part changed here since is named, and
 //   Undo anyway sends force.
+// - The form's Preview: its Save and sync sends the preview's token with
+//   the form; a stale one is said in the form (#6542).
 // In all five languages, at 1100 and 420px, Chromium and WebKit, nothing
 // wider than the window. The API is faked; nothing is synced.
 const assert = require("node:assert/strict");
@@ -57,7 +59,7 @@ function serve(lang, posts) {
     fx: { rate: 7.2, stale: false },
   };
   let sync = { ...base };
-  let tokens = 0, previewed = 0, undos = 0;
+  let tokens = 0, previewed = 0, undos = 0, formPreviewed = 0;
   return async (route) => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
@@ -73,6 +75,9 @@ function serve(lang, posts) {
     if (pathname === "/api/davsync") return json(sync);
     if (pathname === "/api/davsync/save") {
       const b = post();
+      // the first Save and sync from the form's preview is stale: the
+      // server changed since it, and nothing is saved
+      if (b.previewToken && ++formPreviewed === 1) return json({ error: "something changed since the preview: look at it again before syncing" }, 400);
       sync = { ...sync };
       for (const k of ["providers", "settings", "profiles"]) if (k in b) sync[k] = b[k];
       return json(sync);
@@ -176,6 +181,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(saved.providers, false);
         assert.equal(saved.settings, false);
         assert.equal("profiles" in saved, false, "profiles said with it left as it was");
+        assert.equal("previewToken" in saved, false, "a token sent with no preview shown");
         await form.waitFor({ state: "detached" });
         const left = list.locator(".sync-left");
         assert.equal(await left.textContent(), w("Stays as it is on each computer: {parts}", { parts: parts(["providers", "settings"]) }));
@@ -245,6 +251,21 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await ask.waitFor({ state: "detached" });
         await undoRow.waitFor({ state: "detached" });
         assert.equal(await list.locator(".sync-preview-row").count(), 1, "Preview a sync gone after the undo");
+
+        // the form's own Preview (#6542): its Save and sync sends the
+        // preview's token with the form; a stale one saves nothing and the
+        // form says so, and previewed again it saves
+        await click(first.locator("button", { hasText: exact(w("Edit")) }));
+        await click(form.locator("button.sync-peek"));
+        await modal.waitFor({ state: "visible" });
+        await click(modal.locator("button", { hasText: exact(w("Save and sync")) }));
+        assert.equal((await waitPosts("/api/davsync/save", 2)).previewToken, "t4");
+        await form.locator(".editor-error", { hasText: w("something changed since the preview: look at it again before syncing") }).waitFor();
+        await click(form.locator("button.sync-peek"));
+        await modal.waitFor({ state: "visible" });
+        await click(modal.locator("button", { hasText: exact(w("Save and sync")) }));
+        assert.equal((await waitPosts("/api/davsync/save", 3)).previewToken, "t5");
+        await form.waitFor({ state: "detached" });
         assert.deepEqual(errors, []);
       });
     }

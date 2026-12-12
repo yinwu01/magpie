@@ -128,6 +128,7 @@ func PreviewWith(ctx context.Context, c Config) (Plan, error) {
 			if c.Passphrase == "" {
 				c.Passphrase = old.Passphrase
 			}
+			c.FollowServer = old.FollowServer // SetFollowServer's, as Configure keeps it
 		}
 		st := loadState()
 		if st.Key != stateKey(c) {
@@ -138,6 +139,25 @@ func PreviewWith(ctx context.Context, c Config) (Plan, error) {
 		return err
 	})
 	return p, err
+}
+
+// SavePreviewed is Configure for the form's Save and sync from its own
+// preview (PreviewWith, #6542): the setup is saved only while a preview of
+// it would still say what token's did. Otherwise nothing is saved, and it
+// is ErrPlanChanged. The sync after it is SyncPreviewed with the same
+// token, which checks again under the sync's lock.
+func SavePreviewed(ctx context.Context, c Config, token string) error {
+	if token == "" {
+		return errors.New("no preview to sync")
+	}
+	p, err := PreviewWith(ctx, c)
+	if err != nil {
+		return err
+	}
+	if p.Token != token {
+		return ErrPlanChanged
+	}
+	return Configure(c)
 }
 
 // preview runs syncOnce as a preview over a copy of st. The server's file

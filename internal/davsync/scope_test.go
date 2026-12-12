@@ -257,6 +257,110 @@ func TestPreviewThenSync(t *testing.T) {
 	}
 }
 
+// #6542: Save and sync from the form's own preview saves and syncs only
+// while a preview of the form would still say what the one shown did. A
+// server changed since saves nothing; previewed again, the sync shown is
+// the one run. A computer that follows the server is previewed as one.
+func TestSaveAndSyncFromTheFormsPreview(t *testing.T) {
+	ctx := context.Background()
+	fake, cfg := scopeServer(t)
+	a := newComputer(t)
+	a.use(t)
+	provider.Save(provider.Provider{ID: "pa", Name: "A", Chat: "https://a/v1", Key: "ka"})
+	Configure(cfg)
+	syncOK(t)
+
+	// b, sync not on yet, previews the form
+	b := newComputer(t)
+	b.use(t)
+	provider.Save(provider.Provider{ID: "pb", Name: "B", Chat: "https://b/v1", Key: "kb"})
+	p, err := PreviewWith(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// a changes the server meanwhile: nothing is saved, nothing synced
+	a.use(t)
+	provider.Save(provider.Provider{ID: "pz", Name: "Z", Chat: "https://z/v1", Key: "kz"})
+	syncOK(t)
+	b.use(t)
+	puts := fake.puts
+	if err := SavePreviewed(ctx, cfg, p.Token); !errors.Is(err, ErrPlanChanged) {
+		t.Fatalf("Save and sync from a stale preview: %v", err)
+	}
+	if _, on := Load(); on {
+		t.Fatal("a stale preview's setup was saved")
+	}
+	if got := ids(); fake.puts != puts || !slices.Equal(got, []string{"pb=kb"}) {
+		t.Fatalf("a stale preview synced: %d puts, providers %v", fake.puts-puts, got)
+	}
+
+	// previewed again: saved, and the sync shown runs
+	if p, err = PreviewWith(ctx, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := SavePreviewed(ctx, cfg, p.Token); err != nil {
+		t.Fatal(err)
+	}
+	if err := SyncPreviewed(ctx, p.Token); err != nil {
+		t.Fatalf("the sync the form's preview showed: %v", err)
+	}
+	if got := ids(); !slices.Equal(got, []string{"pa=ka", "pz=kz"}) {
+		t.Fatalf("after Save and sync: %v", got)
+	}
+
+	// a switch turned off after the preview: nothing saved; previewed
+	// as it is now, saved and synced
+	if p, err = PreviewWith(ctx, cfg); err != nil {
+		t.Fatal(err)
+	}
+	off := cfg
+	off.Agents = false
+	if err := SavePreviewed(ctx, off, p.Token); !errors.Is(err, ErrPlanChanged) {
+		t.Fatalf("Save and sync after a switch changed: %v", err)
+	}
+	if c, _ := Load(); !c.Agents {
+		t.Fatal("a switch changed after the preview was saved")
+	}
+	if p, err = PreviewWith(ctx, off); err != nil {
+		t.Fatal(err)
+	}
+	if err := SavePreviewed(ctx, off, p.Token); err != nil {
+		t.Fatal(err)
+	}
+	if err := SyncPreviewed(ctx, p.Token); err != nil {
+		t.Fatalf("the changed form's previewed sync: %v", err)
+	}
+	if c, _ := Load(); c.Agents {
+		t.Fatal("the changed form wasn't saved")
+	}
+
+	// b follows the server now, with a provider of its own: the form's
+	// preview sends nothing up, and its Save and sync runs
+	if err := SetFollowServer(true); err != nil {
+		t.Fatal(err)
+	}
+	provider.Save(provider.Provider{ID: "py", Name: "Y", Chat: "https://y/v1", Key: "ky"})
+	if p, err = PreviewWith(ctx, cfg); err != nil {
+		t.Fatal(err)
+	}
+	for _, pp := range p.Parts {
+		if pp.Do == "up" {
+			t.Fatalf("a follower's form previewed %s going up: %+v", pp.Part, p)
+		}
+	}
+	puts = fake.puts
+	if err := SavePreviewed(ctx, cfg, p.Token); err != nil {
+		t.Fatalf("a follower's Save and sync: %v", err)
+	}
+	if err := SyncPreviewed(ctx, p.Token); err != nil {
+		t.Fatalf("a follower's previewed sync: %v", err)
+	}
+	if fake.puts != puts {
+		t.Fatalf("a follower wrote the server: %d puts", fake.puts-puts)
+	}
+}
+
 // UndoSync puts back what the last sync brought in, on this computer
 // only; a part changed here since is written over only when asked.
 func TestUndoSync(t *testing.T) {
