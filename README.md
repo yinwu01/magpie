@@ -65,13 +65,13 @@
 
 ## 12-09 那一页上还没合的提交（18 个）
 
-提交都没有改动过。“仍可无冲突合并”是指 12-13 00:03Z 用 `git merge-tree` 把提交和 `origin/main` `3e5d6c017b` 合并，没有冲突；没有重新运行测试。
+提交都没有改动过。“仍可无冲突合并”是指 12-13 00:07Z 用 `git merge-tree` 把提交和 `origin/main` `3e5d6c017b` 合并，没有冲突；没有重新运行测试。
 
 | Issue | 提交 | 现在的情况 |
 | --- | --- | --- |
 | [#9486](https://github.com/yetone/magpie/issues/9486) | [`35bb0cca`](https://github.com/yinwu01/magpie/commit/35bb0ccabd74dd96c25003172b9127d19f960db8) gateway tests: zenKeyServer leaves no Go rest behind (#9486)<br>分支 `fix/9486-go-rest-cleanup` | 12-12 Dopetaiga 在帖子里认领并贴了自己的补丁（分支 fix/9486-isolate-zen-free-test-rests）。它对 zenKeyServer 的改动和这个提交相同（开始时和 t.Cleanup 里各调用一次 noRests），另外收紧了两处断言；取他的即可。仍可无冲突合并。 |
 | [#8656](https://github.com/yetone/magpie/issues/8656) | [`0e6d759b`](https://github.com/yinwu01/magpie/commit/0e6d759b04449b33c62e18b4a9de9f5eff267115) usage: no pairing resets a scratch sweep armed in a bubble (#8656)<br>分支 `fix/8656-scratch-sweep-bubble-r2` | yetone 12-10 在帖子里写了：审过，Windows 和 Linux 上旧代码失败、新代码通过；它要改 request_page.go（rowSource 列表里的文件），会让每个用户重建一次请求缓存，等下一次请求缓存换键（#9673）时再合。仍可无冲突合并。 |
-| [#6373](https://github.com/yetone/magpie/issues/6373) | [`1f5bd869`](https://github.com/yinwu01/magpie/commit/1f5bd869c52329ad764632170ac7a341104f6d68) gui: first Details loads agentwindow.js before it measures (#6373)<br>分支 `fix/6373-details-row-early` | yetone 12-10 在帖子里写了：审过并移植到了分支 coffemon-1209-C-6373；它让 app.js 多 99 字节代码，超出 TestCoreScriptBudget，等 app.js 有代码移出去之后再合。 这一轮的 #6372 改 agentcompact.js 的同一条语句，两个都取时要手工合并。仍可无冲突合并。 |
+| [#6373](https://github.com/yetone/magpie/issues/6373) | [`1f5bd869`](https://github.com/yinwu01/magpie/commit/1f5bd869c52329ad764632170ac7a341104f6d68) gui: first Details loads agentwindow.js before it measures (#6373)<br>分支 `fix/6373-details-row-early` | yetone 12-10 在帖子里写了：审过并移植到了分支 coffemon-1209-C-6373；它让 app.js 多 99 字节代码，超出 TestCoreScriptBudget，等 app.js 有代码移出去之后再合。这一轮的 #6372 改 agentcompact.js 的同一条语句，两个都取时要手工合并。仍可无冲突合并。 |
 | [#9623](https://github.com/yetone/magpie/issues/9623) | [`64f34858`](https://github.com/yinwu01/magpie/commit/64f34858afa4e1ced7ef4277cafb358c64b0fd98) provider tests: twoAccountPlugin's hosts sync no catalog under probeRows (#9623)<br>分支 `fix/9623-seed-catalog` | 仍可无冲突合并。帖子里没有新的说明。 |
 | [#9475](https://github.com/yetone/magpie/issues/9475) | [`203af32b`](https://github.com/yinwu01/magpie/commit/203af32bc45fcb416262b2b610b2b46a83ed6c0f) plugin tests: a slow Bun start overlaps the sign-in test's start hold (#9475)<br>分支 `fix/9475-signin-hook-wait` | 仍可无冲突合并。帖子里没有新的说明。 |
 | [#9470](https://github.com/yetone/magpie/issues/9470) | [`8bdf847e`](https://github.com/yinwu01/magpie/commit/8bdf847e9cf00c50ca855909c4f8ad597f1d72e8) gateway tests: the #2718 rest tests wait for their own reading (#9470)<br>分支 `fix/9470-refusal-rest-hook` | 仍可无冲突合并。帖子里没有新的说明。 |
