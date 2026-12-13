@@ -197,7 +197,10 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.equal((await add.textContent()).trim(), w.adding);
       taken.done(true);
       await page.locator('.acc[data-account-id="eeeeeeeeee"]').waitFor();
-      assert.equal(await page.locator(".acc.adding").count(), 0);
+      // the new key's row is drawn while the adding row is still there:
+      // accountAction draws keys/add's answer, then waits on /api/state,
+      // and only then is the adding row closed (#4086)
+      await page.locator(".acc.adding").waitFor({ state: "detached" });
       assert.deepEqual(posts.map((b) => b.key), ["sk-bad", "sk-good"]);
       assert.deepEqual(errors, []);
     });
