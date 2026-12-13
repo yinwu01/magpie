@@ -65,8 +65,13 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         // the backup's time, in the page's language: its year and day
         assert.match(said, /2026/);
         assert.match(said, /9|10/);
-        assert.equal(await st.getAttribute("class"), "status warn");
-        // narrow: the pill stays in the window
+        const cls = (await st.getAttribute("class")).split(" ");
+        assert.ok(cls.includes("status") && cls.includes("warn"), cls.join(" "));
+        // narrow: the line is longer than the footer, so with no dialog open
+        // it floats over it, wrapped (status's lift), and the pill stays in
+        // the window
+        assert.ok(cls.includes("lift"), cls.join(" "));
+        assert.ok(await page.locator("#modal").isHidden());
         const box = await st.boundingBox();
         assert.ok(box.x >= 0 && box.x + box.width <= 420 + 1, JSON.stringify(box));
 
