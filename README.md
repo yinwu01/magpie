@@ -103,4 +103,4 @@
 git fetch https://github.com/yinwu01/magpie fix/9976-spawn-desk-list && git cherry-pick FETCH_HEAD
 ```
 
-生成时 `origin/main` 在 `3e5d6c017b`，表里每个提交都核对过确实在 fork 的对应分支顶端。新提交的 issue 是否还开着、帖子里有没有别人的补丁、main 上有没有标题带同一编号的提交：12-13 00:37Z 核对过（当时 main 在 `3e5d6c017b`）；之后加的 #9891、#4396 没有这样核对。#4430 在 main 上有一个标题带它编号的提交（2445c1f41），改的是 issue 的另一部分，见该行。
+生成时 `origin/main` 在 `3e5d6c017b`，表里每个提交都核对过确实在 fork 的对应分支顶端。新提交的 issue 是否还开着、帖子里有没有别人的补丁、main 上有没有标题带同一编号的提交：12-13 01:06Z 核对过（当时 main 在 `3e5d6c017b`）。#4430 在 main 上有一个标题带它编号的提交（2445c1f41），改的是 issue 的另一部分，见该行。
