@@ -9540,14 +9540,16 @@ function thumbKey(box, choices) {
   return null;
 }
 // where the thumb goes under the option picked; null if not laid out
-// Rects, unscaled: WebKit's offsetLeft/Top and scrollLeft walk the siblings before (#5310)
+// Rects, unscaled: WebKit's offsetLeft/Top and scrollLeft walk the siblings before (#5310).
+// Taken from the option's middle: a press scales it about there (.opt:active),
+// and a click lands mid-press, so its edges were up to 2% of it off (#4210)
 function thumbTo(box, on) {
-  const w = on.offsetWidth;
+  const w = on.offsetWidth, h = on.offsetHeight;
   if (!w) return null;
-  const b = box.getBoundingClientRect(), r = on.getBoundingClientRect(), s = box.offsetWidth ? b.width / box.offsetWidth : 1;
-  const to = { x: Math.round((r.left - b.left) / s - box.clientLeft + (box.scrollWidth > box.clientWidth ? box.scrollLeft : 0)), w };
+  const b = box.getBoundingClientRect(), r = on.getBoundingClientRect(), s = b.width / box.offsetWidth || 1;
+  const to = { x: Math.round((r.x + r.width / 2 - b.x) / s - w / 2 - box.clientLeft + (box.scrollWidth > box.clientWidth ? box.scrollLeft : 0)), w };
   // a strip that wraps: the picked one's row (top: 2px is the first's) and height
-  if (box.clientHeight > on.offsetHeight + 8) Object.assign(to, { y: Math.round((r.top - b.top) / s - box.clientTop + (box.scrollHeight > box.clientHeight ? box.scrollTop : 0)) - 2, h: on.offsetHeight });
+  if (box.clientHeight > h + 8) to.y = Math.round((r.y + r.height / 2 - b.y) / s - h / 2 - box.clientTop + (box.scrollHeight > box.clientHeight ? box.scrollTop : 0)) - 2, to.h = h;
   return to;
 }
 const thumbAt = (p) => ({ transform: p.y ? `translate(${p.x}px, ${p.y}px)` : `translateX(${p.x}px)`, width: p.w + "px" });

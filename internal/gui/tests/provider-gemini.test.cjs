@@ -13,6 +13,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { settled } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const U = "https://relay.example.com/v1";
@@ -136,8 +137,16 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.setViewportSize({ width, height: 760 });
         await page.waitForTimeout(100);
         await ed.locator('.segs .opt[data-api="openai"]').click();
-        await ed.locator('.segs .opt[data-api="gemini"]').click();
-        await page.waitForTimeout(350);
+        // picked with a press held as a hand holds it: the option is
+        // scaled down (.opt:active) when the click places the thumb, and
+        // the thumb still goes under the option at rest (#4210)
+        await ed.locator('.segs .opt[data-api="gemini"]').hover();
+        await page.mouse.down();
+        await page.waitForTimeout(200);
+        await page.mouse.up();
+        // measured once the glide has ended, not after a fixed 350ms that
+        // a loaded box outran with the thumb still on its way
+        await settled(page);
         const fit = await ed.locator(".segs:has(.opt[data-api])").evaluate((s) => {
           const r = (e) => e.getBoundingClientRect();
           const on = r(s.querySelector(".opt.on")), th = r(s.querySelector(".thumb")), ed = r(s.closest(".editor"));
